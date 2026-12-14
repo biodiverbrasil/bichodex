@@ -85,7 +85,7 @@ sequência dos próximos dias**: acrescente conteúdo de uma vez, de preferênci
    troque o valor de `SHARE_URL` e reenvie o zip.
 
 Os jogos carregam recursos externos em tempo de execução: as fotos (servidor do iNaturalist), a fonte
-Nunito (Google Fonts) e, no Onde Vive?, o Leaflet (cdnjs) e os tiles do mapa-base do GBIF. O itch.io
+Nunito (Google Fonts) e, no Onde Vive?, os tiles do mapa-base do GBIF (o Leaflet vai junto, em `onde-vive/leaflet/`). O itch.io
 permite isso; sem internet os jogos não carregam essas partes.
 
 ## Licenças dos dados

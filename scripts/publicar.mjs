@@ -16,5 +16,5 @@ if (faltam.length) {
   process.exit(1);
 }
 // `pages deploy`, e nunca `deploy`: este publicaria como Worker, em outro endereço. No Windows o npx só roda pelo shell.
-const r = spawnSync('npx --yes wrangler@4 pages deploy dist --project-name=bichodex --branch=main', { cwd: ROOT, stdio: 'inherit', shell: true });
+const r = spawnSync('npx --yes wrangler@4.173.1 pages deploy dist --project-name=bichodex --branch=main', { cwd: ROOT, stdio: 'inherit', shell: true });
 process.exit(r.status ?? 1);

@@ -1,6 +1,6 @@
 // Onde Vive?: marcar no mapa onde vive a espécie do dia (estilo Worldle), com distância e direção.
 // Espera no HTML: #day-label, #btn-practice, #btn-stats, #btn-help, #mode-banner, #species, #map,
-// #map-tip, #controls (com #btn-guess), #guesses, #hints e #result, e o Leaflet (`L`, do cdnjs) carregado
+// #map-tip, #controls (com #btn-guess), #guesses, #hints e #result, e o Leaflet (`L`, da pasta leaflet/) carregado
 // antes. Espera de data.js `window.ONDE_VIVE_DATA` = { species: [{ common, sci, gbifKey, continent,
 // country, records, points: [[lat, lng], ...], photo, credit, inatUrl, wiki? }] }; `points` são os
 // registros na natureza já filtrados pelo build.

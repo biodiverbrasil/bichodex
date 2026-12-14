@@ -1,4 +1,4 @@
-// Datas comemorativas que não são sobre animais, cada uma associada a um animal (ver revisao/datas-associacoes.pdf).
+// Datas comemorativas que não são sobre animais, cada uma associada a um animal.
 // Gerado a partir das sugestões aprovadas; os táxons foram resolvidos no iNaturalist pelo nome científico.
 //
 // Papel: só conteúdo. specialDaysOn() em src/highlights.ts junta esta lista depois de SPECIAL_DAYS, e o
