@@ -2,7 +2,7 @@
 // storage.ts, que leem e gravam todas as chaves `bichodex:` do localStorage. Aparece na tela de
 // boas-vindas (só importar) e na aba Minha dex (exportar e importar). Também traz o LembreteDeBackup,
 // o aviso que a Minha dex mostra quando faz tempo que a pessoa não exporta uma cópia.
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { formatNumber } from '../format'
 import {
   adiarLembreteDeBackup,
@@ -17,6 +17,8 @@ import {
 interface Props {
   /** Na tela de boas-vindas só faz sentido trazer dados; não há nada para levar ainda. */
   importOnly?: boolean
+  /** Avisa quem mostra o lembrete (a Minha dex) que a cópia foi baixada, para ele fechar sem esperar a próxima visita. */
+  onExportado?: () => void
 }
 
 /** Baixa a cópia como `bichodex-AAAA-MM-DD.json`, por um link temporário, e anota a data para o lembrete. */
@@ -35,8 +37,11 @@ function baixarBackup() {
   registrarBackupFeito()
 }
 
-/** Cópia dos dados em arquivo, para trocar de navegador ou de aparelho sem perder a dex. */
-export function Backup({ importOnly = false }: Props) {
+/**
+ * Cópia dos dados em arquivo, para trocar de navegador ou de aparelho sem perder a dex. Ao baixar a
+ * cópia chama `onExportado`, se vier; a importação recarrega a página, então não precisa avisar ninguém.
+ */
+export function Backup({ importOnly = false, onExportado }: Props) {
   /** Seletor de arquivo escondido, acionado pelos botões de importar. */
   const input = useRef<HTMLInputElement>(null)
   /** Cópia já lida, válida e migrada para o formato atual, esperando a confirmação para substituir os dados. */
@@ -126,7 +131,13 @@ export function Backup({ importOnly = false }: Props) {
         </button>
       ) : (
         <div className="backup-actions">
-          <button className="btn" onClick={baixarBackup}>
+          <button
+            className="btn"
+            onClick={() => {
+              baixarBackup()
+              onExportado?.()
+            }}
+          >
             📤 Exportar dados
           </button>
           <button className="btn" onClick={() => input.current?.click()}>
@@ -145,12 +156,24 @@ export function Backup({ importOnly = false }: Props) {
 
 /**
  * Lembrete discreto de backup, no alto da Minha dex: aparece quando lembreteDeBackupDevido (storage.ts)
- * diz que é hora e some ao exportar a cópia ou ao tocar em "Depois" (volta em 30 dias).
+ * diz que é hora e some quando `fechado` é true, o que a Minha dex faz ao exportar a cópia (por aqui ou
+ * pelo botão do fim da página) ou ao tocar em "Depois" (volta em 30 dias). Os dois botões chamam `onFechar`.
  */
-export function LembreteDeBackup({ seenCount }: { seenCount: number }) {
-  /** Fechado nesta visita (exportou ou adiou); a regra de quando voltar fica no storage. */
-  const [closed, setClosed] = useState(false)
-  if (closed || !lembreteDeBackupDevido(seenCount)) return null
+export function LembreteDeBackup({
+  seenCount,
+  fechado,
+  onFechar,
+}: {
+  /** Quantas espécies a pessoa já avistou (o lembrete só aparece a partir de um mínimo). */
+  seenCount: number
+  /** Quem mostra o lembrete já o fechou nesta visita. */
+  fechado: boolean
+  /** Chamado depois de exportar ou de adiar, para a Minha dex esconder o lembrete. */
+  onFechar: () => void
+}) {
+  // a regra é lida do localStorage só quando a contagem muda, não a cada render
+  const devido = useMemo(() => lembreteDeBackupDevido(seenCount), [seenCount])
+  if (fechado || !devido) return null
 
   return (
     <aside className="notice backup-reminder" aria-label="Lembrete de cópia dos dados">
@@ -163,7 +186,7 @@ export function LembreteDeBackup({ seenCount }: { seenCount: number }) {
           className="btn"
           onClick={() => {
             baixarBackup()
-            setClosed(true)
+            onFechar()
           }}
         >
           📤 Exportar dados
@@ -172,7 +195,7 @@ export function LembreteDeBackup({ seenCount }: { seenCount: number }) {
           className="link-btn"
           onClick={() => {
             adiarLembreteDeBackup()
-            setClosed(true)
+            onFechar()
           }}
         >
           Depois

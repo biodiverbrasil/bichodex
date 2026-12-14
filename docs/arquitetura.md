@@ -114,4 +114,4 @@ Por hash, lido em `viewFromHash` e `selectedFromHash`:
 
 ## Inicialização (`src/main.tsx`)
 
-Importa as fontes `@fontsource` e o CSS, aplica o tema salvo **antes** do primeiro render (para não piscar), monta `App`, `InstallPrompt` e `UpdatePrompt` e, só em produção, registra `./sw.js`.
+Importa as fontes `@fontsource` e o CSS, chama `migrarArmazenamento()` (`storage.ts`), aplica o tema salvo **antes** do primeiro render (para não piscar), monta `App`, `InstallPrompt` e `UpdatePrompt` e, só em produção, registra `./sw.js`. Se a migração devolve `'mais-novo'` (dados salvos por uma versão mais nova do app), não aplica o tema nem monta o `App`: mostra só a tela `AvisoDeVersaoAntiga`, que não lê nem grava dados, e o `UpdatePrompt`.

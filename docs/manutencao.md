@@ -106,8 +106,10 @@ Coisas que funcionam hoje, mas quebram fácil ou têm comportamento que surpreen
 - Mostra no máximo os 200 registros mais recentes.
 
 **Dados salvos**
-- Abrir uma versão antiga do app (aba que ficou aberta, cache do service worker) sobre dados de uma versão mais nova do formato: a migração não toca em nada, mas o `load` antigo pode mandar para `:corrupt` uma chave que ele não reconhece e seguir com o padrão. Não há trava que impeça o app antigo de gravar.
-- As cópias `bichodex:<chave>:corrupt` não têm tela: só dá para ver e recuperar pelas ferramentas do navegador.
+- Versão antiga do app sobre dados de um formato mais novo: a partir desta versão o app mostra só a tela "versão antiga" e o `storage.ts` não grava nada (ver [Dados e APIs](dados-e-apis.md#versão-do-formato-e-validação)). Os pacotes publicados **antes** dessa trava (formato 2 ou anterior, ainda em cache em algum aparelho) não a têm: sobre dados de um formato 3 ou maior, o `load` deles pode mandar para `:corrupt` uma chave que não reconhecem e gravar o padrão. Leve isso em conta ao criar o formato 3.
+- Uma aba antiga que já estava aberta quando outra aba migrou os dados para um formato mais novo para de gravar em silêncio: não há aviso na tela até a página recarregar (o `UpdatePrompt` recarrega sozinho fora dos jogos).
+- Chave com valor ilegível cuja cópia `:corrupt` não coube (cota cheia): o `save` não grava nessa chave até a cópia caber, e a pessoa não é avisada de que as mudanças não estão sendo salvas (ver [Dados e APIs](dados-e-apis.md#versão-do-formato-e-validação)).
+- As cópias `bichodex:<chave>:corrupt` e `:corrupt:<momento>` não têm tela: só dá para ver e recuperar pelas ferramentas do navegador. Nada as apaga, então ocupam espaço até alguém remover à mão.
 - Não há detecção de "os dados sumiram" (o navegador apagou o `localStorage`): quem perde os dados cai na tela de boas-vindas, que oferece importar a cópia.
 
 **Infra**

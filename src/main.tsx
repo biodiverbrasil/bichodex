@@ -1,6 +1,8 @@
 // Ponto de entrada: carrega fontes e CSS, migra os dados salvos para o formato atual (storage.ts), aplica
 // o tema salvo, monta o App com os avisos de instalação e
 // de atualização e, em produção, registra o service worker (public/sw.js) para o app abrir offline.
+// Se os dados salvos são de um app mais novo que este pacote, não monta o App: mostra só o
+// AvisoDeVersaoAntiga, que não lê nem grava dados.
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
@@ -24,19 +26,50 @@ import './themes.css'
 import './themes-ousados.css'
 import './views.css'
 
+/**
+ * Tela mostrada no lugar do App quando os dados salvos são de uma versão mais nova do formato (aba antiga
+ * que ficou aberta ou pacote antigo servido pelo cache do service worker). Não lê nem grava dados: o App
+ * antigo leria as chaves com validadores antigos e gravaria o valor padrão por cima da dex.
+ */
+function AvisoDeVersaoAntiga() {
+  return (
+    <main className="welcome">
+      <div className="welcome-card">
+        <h1>Bichodex</h1>
+        <p>Esta aba está com uma versão antiga do Bichodex. Feche e abra o app de novo para atualizar.</p>
+        <p>Seus dados continuam guardados neste aparelho.</p>
+        <button className="btn btn-primary btn-lg" onClick={() => location.reload()}>
+          Atualizar agora
+        </button>
+      </div>
+    </main>
+  )
+}
+
 // antes de qualquer leitura: dados de versões antigas do app passam pelas migrações do formato
-migrarArmazenamento()
+const migracao = migrarArmazenamento()
+const root = createRoot(document.getElementById('root')!)
 
-// antes da primeira pintura, para o app não piscar no tema original
-applyTheme(loadTheme(), loadIntensity())
+if (migracao === 'mais-novo') {
+  // nem o tema é lido. O UpdatePrompt (que não usa o storage) recarrega a página quando acha o pacote novo.
+  root.render(
+    <StrictMode>
+      <AvisoDeVersaoAntiga />
+      <UpdatePrompt />
+    </StrictMode>,
+  )
+} else {
+  // antes da primeira pintura, para o app não piscar no tema original
+  applyTheme(loadTheme(), loadIntensity())
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-    <InstallPrompt />
-    <UpdatePrompt />
-  </StrictMode>,
-)
+  root.render(
+    <StrictMode>
+      <App />
+      <InstallPrompt />
+      <UpdatePrompt />
+    </StrictMode>,
+  )
+}
 
 // Só em produção: no `npm run dev` o cache do service worker atrapalharia o recarregamento do Vite.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

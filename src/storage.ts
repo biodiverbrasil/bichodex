@@ -1,11 +1,18 @@
 // Persistência local do app: tudo vai para o localStorage com o prefixo `bichodex:`, em JSON.
-// Usado pelo App (local, raio, dex, trilha, progresso), por themes.ts, highlights.ts e jogos; o Backup
-// usa as funções de exportar/importar para levar esses dados a outro aparelho. Não há servidor.
+// Não há servidor. Quem usa:
+// - main.tsx: migrarArmazenamento, ao abrir, antes de montar o app;
+// - App.tsx: load/save (local, raio, dex, trilha, progresso) e pedirPersistencia (ao marcar uma espécie);
+// - themes.ts, highlights.ts, missions.ts e Game2048.tsx: load/save das chaves deles;
+// - Backup.tsx: exportar/importar (exportBackup, parseBackup, restoreBackup) e o lembrete de backup
+//   (lembreteDeBackupDevido, registrarBackupFeito, adiarLembreteDeBackup).
 //
-// O formato salvo tem versão (`bichodex:schemaVersion`): main.tsx chama migrarArmazenamento ao abrir, que
-// aplica a cadeia MIGRACOES aos dados de versões antigas. Cada leitura confere o formato da chave
-// (VALIDADORES); o que não passa vai para `bichodex:<chave>:corrupt` e o app segue com o valor padrão.
-// Os testes ficam em storage.test.ts.
+// O formato salvo tem versão (`bichodex:schemaVersion`): migrarArmazenamento aplica a cadeia MIGRACOES
+// aos dados de versões antigas. Cada leitura confere o formato da chave (VALIDADORES); o que não passa vai
+// para `bichodex:<chave>:corrupt` e o app segue com o valor padrão.
+//
+// Duas travas protegem os dados de serem cobertos pelo valor padrão: enquanto os dados salvos forem de um
+// formato mais novo que o deste app, `load` não move nada e `save` não grava; e a chave cujo valor ilegível
+// não pôde ser copiado para `:corrupt` não é regravada por `save`. Os testes ficam em storage.test.ts.
 
 /** Prefixo de todas as chaves do app no localStorage (separa dos outros sites da mesma origem). */
 const PREFIX = 'bichodex:'
@@ -24,20 +31,35 @@ const CHAVE_VERSAO = 'schemaVersion'
 const CHAVE_ULTIMO_BACKUP = 'lastBackupAt'
 /** Chave com a data (ISO) em que a pessoa adiou o lembrete de backup. */
 const CHAVE_LEMBRETE_ADIADO = 'backupSnoozedAt'
-/** Sufixo da chave que guarda o valor bruto de uma chave ilegível ou fora do formato. */
+/**
+ * Sufixo da chave que guarda o valor bruto de uma chave ilegível ou fora do formato. A primeira cópia de
+ * uma chave fica em `<chave>:corrupt`; as seguintes, em `<chave>:corrupt:<momento>` (ver guardarCorrompido).
+ */
 const SUFIXO_CORROMPIDO = ':corrupt'
+/** Reconhece as chaves de cópia: `<chave>:corrupt` e `<chave>:corrupt:<momento>` (com ou sem o prefixo). */
+const CHAVE_DE_COPIA_CORROMPIDA = /:corrupt(:[\d-]+)?$/
+
+/**
+ * Chaves (sem o prefixo) cujo valor ilegível não pôde ser copiado para `:corrupt` (cota cheia), com o
+ * texto bruto que continua na chave original. Enquanto esse texto estiver lá, `save` não grava a chave,
+ * para o valor padrão devolvido por `load` não cobrir o único exemplar dos dados. Vale só para esta aba.
+ */
+const quarentenaFalhou = new Map<string, string>()
 
 /** Dados do app como no backup: chaves sem o prefixo, valores já decodificados do JSON. */
 type Dados = Record<string, unknown>
 
-/** true para chaves de controle (versão, lembrete, cópias `:corrupt`), que não são dados e ficam fora do backup. */
+/** true se a chave (com ou sem o prefixo) é uma cópia de valor ilegível: `:corrupt` ou `:corrupt:<momento>`. */
+function copiaCorrompida(key: string): boolean {
+  return CHAVE_DE_COPIA_CORROMPIDA.test(key)
+}
+
+/**
+ * true para chaves de controle (versão, lembrete, cópias `:corrupt` e `:corrupt:<momento>`), que não são
+ * dados: ficam fora do backup e da migração.
+ */
 function chaveDeControle(key: string): boolean {
-  return (
-    key === CHAVE_VERSAO ||
-    key === CHAVE_ULTIMO_BACKUP ||
-    key === CHAVE_LEMBRETE_ADIADO ||
-    key.endsWith(SUFIXO_CORROMPIDO)
-  )
+  return key === CHAVE_VERSAO || key === CHAVE_ULTIMO_BACKUP || key === CHAVE_LEMBRETE_ADIADO || copiaCorrompida(key)
 }
 
 // ---------- Validação do formato ----------
@@ -103,14 +125,52 @@ function formatoValido(key: string, value: unknown): boolean {
 
 /**
  * Tira do caminho um valor ilegível: copia o texto bruto para `bichodex:<key>:corrupt` (para dar para
- * recuperar à mão) e apaga a chave original. Se nem a cópia couber, deixa a original onde está.
+ * recuperar à mão) e apaga a chave original. Nunca cobre uma cópia que já existe: se `<key>:corrupt` está
+ * ocupada por outro texto, a cópia nova vai para `<key>:corrupt:<momento>` (Date.now()). Devolve true se o
+ * valor ficou guardado numa cópia. Se nem a cópia couber, deixa a original onde está, anota a chave em
+ * `quarentenaFalhou` (para `save` não cobrir o valor) e devolve false.
  */
-function guardarCorrompido(key: string, raw: string): void {
+function guardarCorrompido(key: string, raw: string): boolean {
   try {
-    localStorage.setItem(PREFIX + key + SUFIXO_CORROMPIDO, raw)
+    const base = PREFIX + key + SUFIXO_CORROMPIDO
+    // mesmo texto já guardado na primeira cópia: não precisa de outra
+    if (localStorage.getItem(base) !== raw) {
+      let destino = base
+      for (let n = 0; localStorage.getItem(destino) !== null; n++) destino = `${base}:${Date.now()}${n ? `-${n}` : ''}`
+      localStorage.setItem(destino, raw)
+    }
     localStorage.removeItem(PREFIX + key)
+    quarentenaFalhou.delete(key)
+    return true
   } catch {
     // sem espaço para a cópia: o valor bruto continua na chave original
+    quarentenaFalhou.set(key, raw)
+    return false
+  }
+}
+
+/** Versão do formato escrita no texto bruto de `schemaVersion`; sem a chave ou com valor ilegível, 1. */
+function lerVersao(rawVersion: string | null): number {
+  try {
+    const parsed: unknown = rawVersion ? JSON.parse(rawVersion) : 1
+    if (formatoValido(CHAVE_VERSAO, parsed)) return parsed as number
+  } catch {
+    // versão ilegível: trata como o formato original
+  }
+  return 1
+}
+
+/**
+ * true se os dados deste navegador foram gravados por uma versão mais nova do app (formato maior que a
+ * VERSAO_DO_FORMATO). Acontece com uma aba antiga que ficou aberta ou com um pacote antigo servido pelo
+ * cache do service worker. Lido do localStorage a cada chamada, para valer também quando outra aba migra
+ * os dados com esta ainda aberta. Nesse estado `load` e `save` não escrevem nada.
+ */
+function dadosDeAppMaisNovo(): boolean {
+  try {
+    return lerVersao(localStorage.getItem(PREFIX + CHAVE_VERSAO)) > VERSAO_DO_FORMATO
+  } catch {
+    return false
   }
 }
 
@@ -118,7 +178,9 @@ function guardarCorrompido(key: string, raw: string): void {
 
 /**
  * Lê a chave `bichodex:<key>` do localStorage. Devolve `fallback` se ela não existir, não for JSON válido
- * ou estiver fora do formato esperado; nos dois últimos casos o valor bruto vai para `<key>:corrupt`.
+ * ou estiver fora do formato esperado; nos dois últimos casos o valor bruto vai para uma cópia `:corrupt`
+ * (guardarCorrompido). Com dados de um app mais novo (dadosDeAppMaisNovo) só lê: o que este app não
+ * entende fica onde está, porque pode ser um valor válido do formato novo.
  */
 export function load<T>(key: string, fallback: T): T {
   let raw: string | null
@@ -129,22 +191,34 @@ export function load<T>(key: string, fallback: T): T {
   }
   if (!raw) return fallback
   let value: unknown
+  let valido = false
   try {
     value = JSON.parse(raw)
+    valido = formatoValido(key, value)
   } catch {
-    guardarCorrompido(key, raw)
-    return fallback
+    // não é JSON: segue como inválido
   }
-  if (!formatoValido(key, value)) {
-    guardarCorrompido(key, raw)
-    return fallback
-  }
-  return value as T
+  if (valido) return value as T
+  if (!dadosDeAppMaisNovo()) guardarCorrompido(key, raw)
+  return fallback
 }
 
-/** Grava `value` em JSON na chave `bichodex:<key>`; falhas (cota cheia, modo privado) são ignoradas. */
+/**
+ * Grava `value` em JSON na chave `bichodex:<key>`; falhas (cota cheia, modo privado) são ignoradas.
+ * Não grava em dois casos, para não cobrir dados que o app não conseguiu ler:
+ * - os dados salvos são de um app mais novo (dadosDeAppMaisNovo);
+ * - a chave tem um valor ilegível que `load` não conseguiu copiar para `:corrupt` (quarentenaFalhou) e a
+ *   cópia continua não cabendo. Antes de desistir, tenta a cópia de novo; se o valor da chave já é outro
+ *   (restauração de backup, outra aba), a trava cai e a gravação segue.
+ */
 export function save(key: string, value: unknown): void {
   try {
+    if (dadosDeAppMaisNovo()) return
+    const preso = quarentenaFalhou.get(key)
+    if (preso !== undefined) {
+      if (localStorage.getItem(PREFIX + key) !== preso) quarentenaFalhou.delete(key)
+      else if (!guardarCorrompido(key, preso)) return
+    }
     localStorage.setItem(PREFIX + key, JSON.stringify(value))
   } catch {
     // armazenamento indisponível (modo privado etc.): o app segue funcionando sem persistir
@@ -236,19 +310,14 @@ export type ResultadoDaMigracao = 'atual' | 'migrado' | 'mais-novo' | 'falhou'
  * Atualiza os dados deste navegador para a VERSAO_DO_FORMATO. Chamado por main.tsx antes de montar o app.
  * Sem a chave de versão, os dados são do formato 1 (ou o navegador está vazio). A troca é tudo ou nada:
  * se falhar, os dados ficam como estavam e a validação de `load` protege o app. Dados gravados por uma
- * versão mais nova do app (aba antiga aberta, por exemplo) não são tocados. Chaves que não são JSON
- * válido ficam de fora: `load` cuida delas quando forem lidas.
+ * versão mais nova do app (aba antiga aberta, por exemplo) não são tocados e o resultado é 'mais-novo':
+ * main.tsx não monta o App nesse caso, e `load`/`save` não escrevem enquanto durar. Chaves que não são
+ * JSON válido e as cópias `:corrupt` ficam de fora: `load` cuida das primeiras quando forem lidas.
  */
 export function migrarArmazenamento(): ResultadoDaMigracao {
   try {
     const rawVersion = localStorage.getItem(PREFIX + CHAVE_VERSAO)
-    let stored = 1
-    try {
-      const parsed: unknown = rawVersion ? JSON.parse(rawVersion) : 1
-      if (formatoValido(CHAVE_VERSAO, parsed)) stored = parsed as number
-    } catch {
-      // versão ilegível: trata como o formato original
-    }
+    const stored = lerVersao(rawVersion)
     if (stored === VERSAO_DO_FORMATO) return 'atual'
     if (stored > VERSAO_DO_FORMATO) return 'mais-novo'
 
@@ -312,8 +381,10 @@ export function exportBackup(): BackupData {
 
 /**
  * Lê uma cópia exportada. Confere a versão: cópia antiga é migrada para o formato atual; cópia de versão
- * maior que a deste app é recusada (o app precisa ser atualizado antes). Chaves conhecidas fora do formato
- * saem da cópia e são listadas em `ignoradas`. Arquivos sem `version` são tratados como versão 1.
+ * maior que a deste app é recusada (o app precisa ser atualizado antes). Em qualquer versão, `seen` e
+ * `zoo` passam por normalizarIds (o arquivo vem de fora: um que se declare da versão atual não passa pelas
+ * migrações e poderia trazer ids repetidos, zero ou negativos). Chaves conhecidas fora do formato saem da
+ * cópia e são listadas em `ignoradas`. Arquivos sem `version` são tratados como versão 1.
  */
 export function parseBackup(text: string): LeituraDoBackup {
   try {
@@ -326,7 +397,10 @@ export function parseBackup(text: string): LeituraDoBackup {
     const dataOnly = Object.fromEntries(Object.entries(file.data).filter(([key]) => !chaveDeControle(key)))
     const data: Dados = {}
     const ignoradas: string[] = []
-    for (const [key, value] of Object.entries(migrarDados(dataOnly, version))) {
+    const migrado = { ...migrarDados(dataOnly, version) }
+    if ('seen' in migrado) migrado.seen = normalizarIds(migrado.seen)
+    if ('zoo' in migrado) migrado.zoo = normalizarIds(migrado.zoo)
+    for (const [key, value] of Object.entries(migrado)) {
       if (formatoValido(key, value)) data[key] = value
       else ignoradas.push(key)
     }
@@ -340,19 +414,25 @@ export function parseBackup(text: string): LeituraDoBackup {
 /**
  * Substitui os dados deste navegador pelos da cópia (já lida por parseBackup, na versão atual): apaga as
  * chaves `bichodex:` e grava as da cópia, a versão do formato e a data da cópia (para o lembrete de backup).
- * As chaves `:corrupt` não são apagadas. Se a gravação falhar no meio (cota cheia, por exemplo), desfaz:
+ * A data vem do arquivo, que não é confiável: se estiver no futuro em relação a `now`, grava `now` (uma
+ * data futura calaria o lembrete para sempre); se for ilegível, não grava nenhuma.
+ * As cópias `:corrupt` não são apagadas. Se a gravação falhar no meio (cota cheia, por exemplo), desfaz:
  * devolve os valores antigos, exatamente como estavam, e relança o erro para quem chama avisar a pessoa.
  */
-export function restoreBackup(backup: BackupData): void {
+export function restoreBackup(backup: BackupData, now = new Date()): void {
   if (backup.version !== VERSAO_DO_FORMATO) throw new Error('A cópia precisa passar por parseBackup antes de ser restaurada.')
   // chaves e valores atuais são lidos antes de apagar: servem para desfazer se algo der errado
-  const previous = chavesSalvas().filter(([key]) => !key.endsWith(SUFIXO_CORROMPIDO))
+  const previous = chavesSalvas().filter(([key]) => !copiaCorrompida(key))
   // os textos a gravar são montados antes de apagar qualquer coisa (um valor que não vira JSON falha aqui)
   const next = Object.entries(backup.data)
     .filter(([key]) => !chaveDeControle(key))
     .map(([key, value]) => [PREFIX + key, JSON.stringify(value)] as const)
   const control: [string, string][] = [[PREFIX + CHAVE_VERSAO, String(VERSAO_DO_FORMATO)]]
-  if (!Number.isNaN(Date.parse(backup.exportedAt))) control.push([PREFIX + CHAVE_ULTIMO_BACKUP, JSON.stringify(backup.exportedAt)])
+  const exportadoEm = Date.parse(backup.exportedAt)
+  if (!Number.isNaN(exportadoEm)) {
+    const data = exportadoEm > now.getTime() ? now.toISOString() : backup.exportedAt
+    control.push([PREFIX + CHAVE_ULTIMO_BACKUP, JSON.stringify(data)])
+  }
   substituirChaves(previous, [...next, ...control])
 }
 
@@ -376,13 +456,14 @@ export function adiarLembreteDeBackup(now = new Date()): void {
 /**
  * true se é hora de lembrar a pessoa de exportar uma cópia: ela tem pelo menos
  * LEMBRETE_MINIMO_DE_ESPECIES avistadas e não exportou, importou nem adiou o lembrete nos últimos
- * LEMBRETE_INTERVALO_EM_DIAS.
+ * LEMBRETE_INTERVALO_EM_DIAS. Datas ilegíveis ou no futuro (relógio mexido, valor estranho) são ignoradas,
+ * como se não existissem.
  */
 export function lembreteDeBackupDevido(seenCount: number, now = new Date()): boolean {
   if (seenCount < LEMBRETE_MINIMO_DE_ESPECIES) return false
   const dates = [load<string | null>(CHAVE_ULTIMO_BACKUP, null), load<string | null>(CHAVE_LEMBRETE_ADIADO, null)]
     .map((text) => (text ? Date.parse(text) : NaN))
-    .filter((time) => !Number.isNaN(time))
+    .filter((time) => !Number.isNaN(time) && time <= now.getTime())
   if (!dates.length) return true
   return now.getTime() - Math.max(...dates) >= LEMBRETE_INTERVALO_EM_DIAS * 24 * 60 * 60 * 1000
 }
@@ -390,7 +471,8 @@ export function lembreteDeBackupDevido(seenCount: number, now = new Date()): boo
 /**
  * Pede ao navegador para não apagar os dados do site quando faltar espaço (navigator.storage.persist).
  * Devolve true se o armazenamento está (ou ficou) persistente; false se o navegador negou ou não tem a
- * função. Alguns navegadores decidem sozinhos, outros perguntam à pessoa.
+ * função. Alguns navegadores decidem sozinhos, outros perguntam à pessoa (o Firefox abre um aviso de
+ * permissão): por isso o App só chama a partir de um gesto da pessoa (marcar uma espécie), nunca ao abrir.
  */
 export async function pedirPersistencia(): Promise<boolean> {
   try {

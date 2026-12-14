@@ -1,5 +1,6 @@
-// Testes do storage.ts (Vitest, `npm test`): migração do formato, validação ao ler, backup de ida e
-// volta, versões desconhecidas, restauração atômica, lembrete de backup e armazenamento persistente.
+// Testes do storage.ts (Vitest, `npm test`): migração do formato, validação ao ler, cópias `:corrupt`,
+// travas de gravação (dados de app mais novo, cópia que não coube), backup de ida e volta, versões
+// desconhecidas, restauração atômica, lembrete de backup e armazenamento persistente.
 // Rodam no Node, com um localStorage de mentira em memória (MemoriaLocal) no lugar do navegador.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -18,11 +19,16 @@ import {
   save,
 } from './storage'
 
-/** localStorage em memória, com a opção de falhar na enésima gravação para simular cota cheia. */
+/**
+ * localStorage em memória, com duas formas de simular cota cheia: falhar na enésima gravação (uma vez) ou
+ * recusar sempre as chaves que casam com um padrão.
+ */
 class MemoriaLocal {
   private itens = new Map<string, string>()
   /** Quantas gravações ainda dão certo antes de uma falhar (uma vez só); nulo = nunca falha. */
   falharApos: number | null = null
+  /** Chaves cuja gravação sempre falha enquanto o padrão estiver aqui; nulo = nenhuma. */
+  recusar: RegExp | null = null
 
   get length() {
     return this.itens.size
@@ -35,8 +41,9 @@ class MemoriaLocal {
   getItem(key: string) {
     return this.itens.get(key) ?? null
   }
-  /** Grava o texto; lança erro quando a contagem de `falharApos` chega a zero. */
+  /** Grava o texto; lança erro se a chave casa com `recusar` ou quando a contagem de `falharApos` chega a zero. */
   setItem(key: string, value: string) {
+    if (this.recusar?.test(key)) throw new Error('QuotaExceededError')
     if (this.falharApos !== null) {
       if (this.falharApos === 0) {
         this.falharApos = null
@@ -123,6 +130,35 @@ describe('migração do formato salvo', () => {
     expect(memoria.tudo()).toEqual(antes)
   })
 
+  it('com dados de um app mais novo, ler e gravar não mudam nada no armazenamento', () => {
+    gravarDadosV1()
+    // valores que só o formato novo entenderia: para este app, estão fora do formato
+    bruto('seen', '{"ids":[101,202]}')
+    bruto('trail', '{quebrado')
+    bruto('schemaVersion', String(VERSAO_DO_FORMATO + 1))
+    const antes = memoria.tudo()
+    expect(migrarArmazenamento()).toBe('mais-novo')
+    expect(load('seen', [])).toEqual([])
+    expect(load('trail', null)).toBeNull()
+    expect(load('radius', 5)).toBe(10)
+    save('seen', [])
+    save('radius', 3)
+    registrarBackupFeito()
+    adiarLembreteDeBackup()
+    expect(memoria.tudo()).toEqual(antes)
+  })
+
+  it('a migração não mexe nas cópias :corrupt, com ou sem o momento no nome', () => {
+    gravarDadosV1()
+    bruto('seen:corrupt', '[9,9]')
+    bruto('seen:corrupt:1790000000000', '["x"]')
+    bruto('seen:corrupt:1790000000000-1', '{quebrado')
+    expect(migrarArmazenamento()).toBe('migrado')
+    expect(memoria.getItem('bichodex:seen:corrupt')).toBe('[9,9]')
+    expect(memoria.getItem('bichodex:seen:corrupt:1790000000000')).toBe('["x"]')
+    expect(memoria.getItem('bichodex:seen:corrupt:1790000000000-1')).toBe('{quebrado')
+  })
+
   it('se a gravação falhar no meio, os dados ficam como estavam', () => {
     gravarDadosV1()
     const antes = memoria.tudo()
@@ -184,6 +220,8 @@ describe('validação ao ler', () => {
       ['theme', '42', 'original'],
     ]
     for (const [key, raw, padrao] of casos) {
+      // cada caso começa sem cópia anterior da chave (a segunda cópia iria para outra chave)
+      memoria.removeItem(`bichodex:${key}:corrupt`)
       bruto(key, raw)
       expect(load(key, padrao), `${key} = ${raw}`).toEqual(padrao)
       expect(memoria.getItem(`bichodex:${key}:corrupt`), `${key} = ${raw}`).toBe(raw)
@@ -210,6 +248,53 @@ describe('validação ao ler', () => {
     memoria.falharApos = 0
     expect(load('seen', [])).toEqual([])
     expect(memoria.getItem('bichodex:seen')).toBe('"oi"')
+  })
+
+  it('sem espaço para a cópia :corrupt, gravar a chave não cobre o bruto', () => {
+    bruto('seen', '[1,2,')
+    memoria.recusar = /:corrupt/
+    expect(load('seen', [])).toEqual([])
+    // é o que o App faz ao montar: grava de volta o valor padrão que acabou de ler
+    save('seen', [])
+    save('seen', [7])
+    expect(memoria.getItem('bichodex:seen')).toBe('[1,2,')
+    // as outras chaves seguem gravando
+    save('radius', 3)
+    expect(memoria.getItem('bichodex:radius')).toBe('3')
+
+    // quando a cópia passa a caber, ela é feita antes de gravar o valor novo
+    memoria.recusar = null
+    save('seen', [7])
+    expect(memoria.getItem('bichodex:seen:corrupt')).toBe('[1,2,')
+    expect(memoria.getItem('bichodex:seen')).toBe('[7]')
+  })
+
+  it('a trava de gravação cai quando o valor ilegível da chave já foi trocado por outro', () => {
+    bruto('seen', '[1,2,')
+    memoria.recusar = /:corrupt/
+    expect(load('seen', [])).toEqual([])
+    // outra aba (ou a restauração de um backup) gravou um valor bom
+    bruto('seen', '[5]')
+    save('seen', [5, 6])
+    expect(memoria.getItem('bichodex:seen')).toBe('[5,6]')
+  })
+
+  it('duas quarentenas da mesma chave guardam as duas cópias, sem cobrir a primeira', () => {
+    bruto('seen', '[1,2,')
+    expect(load('seen', [])).toEqual([])
+    bruto('seen', '{"a":1}')
+    expect(load('seen', [])).toEqual([])
+    expect(memoria.getItem('bichodex:seen')).toBeNull()
+    expect(memoria.getItem('bichodex:seen:corrupt')).toBe('[1,2,')
+    const outras = Object.entries(memoria.tudo()).filter(([key]) => key.startsWith('bichodex:seen:corrupt:'))
+    expect(outras).toHaveLength(1)
+    expect(outras[0][0]).toMatch(/^bichodex:seen:corrupt:\d+$/)
+    expect(outras[0][1]).toBe('{"a":1}')
+
+    // o mesmo texto da primeira cópia não gera outra
+    bruto('seen', '[1,2,')
+    expect(load('seen', [])).toEqual([])
+    expect(Object.keys(memoria.tudo()).filter((key) => key.startsWith('bichodex:seen'))).toHaveLength(2)
   })
 
   it('localStorage indisponível não derruba a leitura nem a gravação', () => {
@@ -255,6 +340,7 @@ describe('backup', () => {
     registrarBackupFeito()
     adiarLembreteDeBackup()
     bruto('trail:corrupt', '{"start":1}')
+    bruto('trail:corrupt:1790000000000', '{"start":2}')
     const { data } = exportBackup()
     expect(Object.keys(data).sort()).toEqual(['place', 'progress', 'radius', 'seen', 'seenAt', 'theme', 'zoo'])
   })
@@ -297,7 +383,15 @@ describe('backup', () => {
       app: 'bichodex',
       version: VERSAO_DO_FORMATO,
       exportedAt: '2026-06-01T12:00:00.000Z',
-      data: { seen: [1, 2], place: 'aqui', radius: -3, schemaVersion: 99, 'seen:corrupt': 'x', lastBackupAt: 'ontem' },
+      data: {
+        seen: [1, 2],
+        place: 'aqui',
+        radius: -3,
+        schemaVersion: 99,
+        'seen:corrupt': 'x',
+        'seen:corrupt:1790000000000': 'y',
+        lastBackupAt: 'ontem',
+      },
     }
     const lido = parseBackup(JSON.stringify(copia))
     if (!lido.ok) throw new Error('a cópia devia ser aceita')
@@ -305,11 +399,38 @@ describe('backup', () => {
     expect(lido.ignoradas.sort()).toEqual(['place', 'radius'])
   })
 
+  it('cópia que se declara da versão atual também tem os ids de seen e zoo limpos', () => {
+    const copia = { app: 'bichodex', version: VERSAO_DO_FORMATO, exportedAt: '', data: { seen: [5, 5, 5, -1, 0], zoo: [5, 0, 5], radius: 3 } }
+    const lido = parseBackup(JSON.stringify(copia))
+    if (!lido.ok) throw new Error('a cópia devia ser aceita')
+    expect(lido.backup.data).toEqual({ seen: [5], zoo: [5], radius: 3 })
+    expect(lido.ignoradas).toEqual([])
+  })
+
+  it('restaurar grava a data da cópia; data no futuro vira a de agora e data ilegível não é gravada', () => {
+    const agora = new Date('2026-11-27T12:00:00.000Z')
+    /** Restaura uma cópia com essa data e devolve o texto bruto de lastBackupAt. */
+    const restaurarCom = (exportedAt: string) => {
+      const lido = parseBackup(JSON.stringify({ app: 'bichodex', version: VERSAO_DO_FORMATO, exportedAt, data: { seen: [1] } }))
+      if (!lido.ok) throw new Error('a cópia devia ser aceita')
+      restoreBackup(lido.backup, agora)
+      return memoria.getItem('bichodex:lastBackupAt')
+    }
+    expect(restaurarCom('2026-06-01T12:00:00.000Z')).toBe('"2026-06-01T12:00:00.000Z"')
+    expect(restaurarCom('2999-01-01T00:00:00.000Z')).toBe('"2026-11-27T12:00:00.000Z"')
+    // com a data corrigida, o lembrete volta no prazo normal
+    const depois = new Date(agora.getTime() + LEMBRETE_INTERVALO_EM_DIAS * 24 * 60 * 60 * 1000)
+    expect(lembreteDeBackupDevido(50, agora)).toBe(false)
+    expect(lembreteDeBackupDevido(50, depois)).toBe(true)
+    expect(restaurarCom('sem data')).toBeNull()
+  })
+
   it('restaurar substitui os dados atuais, mas preserva as cópias :corrupt e as chaves de outros apps', () => {
     gravarDadosV1()
     migrarArmazenamento()
     bruto('game2048', '{"score":10,"maxTile":8}')
     bruto('trail:corrupt', '{quebrado')
+    bruto('trail:corrupt:1790000000000', '[outro')
     memoria.setItem('parentes:stats', '{"jogos":3}')
     const lido = parseBackup(JSON.stringify({ app: 'bichodex', version: 1, exportedAt: 'sem data', data: { seen: [77] } }))
     if (!lido.ok) throw new Error('a cópia devia ser aceita')
@@ -318,6 +439,7 @@ describe('backup', () => {
       'bichodex:seen': '[77]',
       'bichodex:schemaVersion': String(VERSAO_DO_FORMATO),
       'bichodex:trail:corrupt': '{quebrado',
+      'bichodex:trail:corrupt:1790000000000': '[outro',
       'parentes:stats': '{"jogos":3}',
     })
   })
@@ -372,6 +494,16 @@ describe('lembrete de backup', () => {
 
   it('data ilegível conta como nunca exportou', () => {
     save('lastBackupAt', 'ontem')
+    expect(lembreteDeBackupDevido(50, agora)).toBe(true)
+  })
+
+  it('data no futuro é ignorada: não cala o lembrete', () => {
+    save('lastBackupAt', '2999-01-01T00:00:00.000Z')
+    expect(lembreteDeBackupDevido(50, agora)).toBe(true)
+    // o "Depois" de verdade continua valendo, e um "Depois" no futuro também é ignorado
+    adiarLembreteDeBackup(diasAtras(2))
+    expect(lembreteDeBackupDevido(50, agora)).toBe(false)
+    save('backupSnoozedAt', '2999-01-01T00:00:00.000Z')
     expect(lembreteDeBackupDevido(50, agora)).toBe(true)
   })
 })

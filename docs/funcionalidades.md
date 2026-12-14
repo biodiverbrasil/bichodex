@@ -51,7 +51,7 @@ O App cria e salva um `TrailState` (`start`, `place`, `found`). Tocar numa espé
 
 ## Minha dex (`Dex.tsx`)
 
-O App guarda só os ids; a dex baixa os dados em lotes (`fetchTaxaByIds`, pedindo só os que faltam), com cartões "esqueleto" enquanto carrega. Barra de progresso por categoria com total = `max(espécies do grupo na região, avistadas)`. Mostra 12 sugestões de espécies da região que faltam e o `Backup` no fim. No alto, logo abaixo do título, aparece o lembrete de backup quando é hora (ver [Dados e APIs](dados-e-apis.md#lembrete-de-backup)).
+O App guarda só os ids; a dex baixa os dados em lotes (`fetchTaxaByIds`, pedindo só os que faltam), com cartões "esqueleto" enquanto carrega. Barra de progresso por categoria com total = `max(espécies do grupo na região, avistadas)`. Mostra 12 sugestões de espécies da região que faltam e o `Backup` no fim. No alto, logo abaixo do título, aparece o lembrete de backup quando é hora (ver [Dados e APIs](dados-e-apis.md#lembrete-de-backup)); exportar a cópia por qualquer dos dois botões (o do lembrete ou o `Backup` do fim) fecha o lembrete nesta visita.
 
 ## Missões, sequência e medalhas (`missions.ts` + `Missions.tsx`)
 

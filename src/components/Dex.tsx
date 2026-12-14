@@ -32,6 +32,8 @@ export function Dex({ seen, counts, regional, onOpen, onToggleSeen, onStartDeck 
   const [failed, setFailed] = useState(false)
   /** Ids já pedidos ao servidor (com ou sem resposta), para não pedir de novo. */
   const requested = useRef(new Set<number>())
+  /** Lembrete de backup fechado nesta visita (exportou pelo lembrete ou pelo botão do fim, ou adiou). */
+  const [lembreteFechado, setLembreteFechado] = useState(false)
 
   // só busca o que ainda não foi pedido, para marcar ou desmarcar não recarregar o álbum inteiro
   useEffect(() => {
@@ -86,7 +88,11 @@ export function Dex({ seen, counts, regional, onOpen, onToggleSeen, onStartDeck 
         </p>
       </header>
 
-      <LembreteDeBackup seenCount={seen.length} />
+      <LembreteDeBackup
+        seenCount={seen.length}
+        fechado={lembreteFechado}
+        onFechar={() => setLembreteFechado(true)}
+      />
 
       <ul className="dex-progress">
         {CATEGORIES.filter((c) => c.iconic && (counts[c.iconic] || byCategory.get(c.id))).map((c) => {
@@ -157,7 +163,7 @@ export function Dex({ seen, counts, regional, onOpen, onToggleSeen, onStartDeck 
         </section>
       )}
 
-      <Backup />
+      <Backup onExportado={() => setLembreteFechado(true)} />
     </>
   )
 }
