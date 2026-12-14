@@ -10,6 +10,7 @@ import { fetchTaxon, type Photo, type Taxon } from '../api'
 import { displayName, slug } from '../format'
 import { isReusable, largeUrl } from '../photos'
 import { DETAIL_LEVELS, floodFill, makeLineArt, type Detail, type LineArt } from '../lineArt'
+import { SITE_LEGIVEL } from '../enderecos'
 import { loadImage } from '../shareCard'
 
 /** Ferramenta ativa: balde de tinta, pincel ou borracha (que é um pincel branco). */
@@ -420,7 +421,7 @@ export function Coloring({ taxon, onClose }: { taxon: Taxon; onClose: () => void
             <p className="sci">{taxon.name}</p>
             <img src={artUrl} alt={`Desenho para colorir: ${name}`} />
             <p className="print-credit">
-              Bichodex · robsonbaioco.github.io/bichodex{photo?.attribution ? ` · Foto original: ${photo.attribution}` : ''}
+              Bichodex · {SITE_LEGIVEL}{photo?.attribution ? ` · Foto original: ${photo.attribution}` : ''}
             </p>
           </div>,
           document.body,

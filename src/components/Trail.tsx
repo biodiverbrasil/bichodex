@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { SpeciesCount, Taxon } from '../api'
 import { categoryOf } from '../categories'
 import { displayName, normalizeText } from '../format'
-import { SITE_URL } from '../shareCard'
+import { SITE_URL } from '../enderecos'
 
 /** Trilha em andamento, como fica salva pelo App. */
 export interface TrailState {

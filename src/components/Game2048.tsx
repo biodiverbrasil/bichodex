@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchDailyCandidates, type Place, type Taxon } from '../api'
 import { displayName } from '../format'
-import { SITE_URL } from '../shareCard'
+import { SITE_URL } from '../enderecos'
 import { applyMove, newGame, SIZE, GOAL, type Direction, type Mode, type GameState } from '../game2048'
 import { load, save } from '../storage'
 

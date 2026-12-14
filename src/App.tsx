@@ -30,7 +30,7 @@ import { Trail, type TrailState } from './components/Trail'
 import { RARITIES, displayName, formatNumber, localDateTime, normalizeText, type Rarity, type SeenWhere } from './format'
 import { dailyCategory, loadProgress, withOpened, withSighting, withoutSighting } from './missions'
 import type { SpecialDay } from './specialDays'
-import { load, save } from './storage'
+import { load, pedirPersistencia, save } from './storage'
 import {
   applyTextSize,
   applyTheme,
@@ -364,6 +364,7 @@ export default function App() {
   /**
    * Marca ou desmarca uma espécie como avistada, atualizando juntos `seen`, `zoo`, `seenAt` e o progresso
    * das missões. `where` só vale ao marcar; `feedback` escolhe entre aviso rápido, cartão de conquista ou nada.
+   * Ao marcar, também pede ao navegador para não apagar os dados do site (pedirPersistencia).
    */
   function toggleSeen(taxon: Taxon, where: SeenWhere = 'wild', feedback: 'toast' | 'card' | 'none' = 'toast') {
     if (seenSet.has(taxon.id)) {
@@ -373,6 +374,8 @@ export default function App() {
       setProgress((current) => withoutSighting(current, taxon.id))
       setJustSeen((current) => (current?.taxon.id === taxon.id ? null : current))
     } else {
+      // pedido feito aqui, no gesto da pessoa, e não ao abrir o app: o Firefox mostra um aviso de permissão
+      void pedirPersistencia()
       setSeen((current) => [...current, taxon.id])
       setWhere(taxon.id, where)
       setSeenAt((current) => ({ ...current, [taxon.id]: localDateTime(new Date()) }))

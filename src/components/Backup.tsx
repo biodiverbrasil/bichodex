@@ -1,45 +1,70 @@
 // Exportar e importar os dados do app em arquivo JSON. Usa exportBackup/parseBackup/restoreBackup de
 // storage.ts, que leem e gravam todas as chaves `bichodex:` do localStorage. Aparece na tela de
-// boas-vindas (só importar) e na aba Minha dex (exportar e importar).
-import { useRef, useState } from 'react'
+// boas-vindas (só importar) e na aba Minha dex (exportar e importar). Também traz o LembreteDeBackup,
+// o aviso que a Minha dex mostra quando faz tempo que a pessoa não exporta uma cópia.
+import { useMemo, useRef, useState } from 'react'
 import { formatNumber } from '../format'
-import { exportBackup, parseBackup, restoreBackup, type BackupData } from '../storage'
+import {
+  adiarLembreteDeBackup,
+  exportBackup,
+  lembreteDeBackupDevido,
+  parseBackup,
+  registrarBackupFeito,
+  restoreBackup,
+  type BackupData,
+} from '../storage'
 
 interface Props {
   /** Na tela de boas-vindas só faz sentido trazer dados; não há nada para levar ainda. */
   importOnly?: boolean
+  /** Avisa quem mostra o lembrete (a Minha dex) que a cópia foi baixada, para ele fechar sem esperar a próxima visita. */
+  onExportado?: () => void
 }
 
-/** Cópia dos dados em arquivo, para trocar de navegador ou de aparelho sem perder a dex. */
-export function Backup({ importOnly = false }: Props) {
+/** Baixa a cópia como `bichodex-AAAA-MM-DD.json`, por um link temporário, e anota a data para o lembrete. */
+function baixarBackup() {
+  const backup = exportBackup()
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `bichodex-${backup.exportedAt.slice(0, 10)}.json`
+  document.body.append(link)
+  link.click()
+  link.remove()
+  // libera o endereço do blob depois de o navegador começar o download
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  registrarBackupFeito()
+}
+
+/**
+ * Cópia dos dados em arquivo, para trocar de navegador ou de aparelho sem perder a dex. Ao baixar a
+ * cópia chama `onExportado`, se vier; a importação recarrega a página, então não precisa avisar ninguém.
+ */
+export function Backup({ importOnly = false, onExportado }: Props) {
   /** Seletor de arquivo escondido, acionado pelos botões de importar. */
   const input = useRef<HTMLInputElement>(null)
-  /** Cópia já lida e válida, esperando a confirmação para substituir os dados atuais. */
+  /** Cópia já lida, válida e migrada para o formato atual, esperando a confirmação para substituir os dados. */
   const [pending, setPending] = useState<BackupData | null>(null)
+  /** Quantos itens da cópia pendente estavam ilegíveis e vão ficar de fora. */
+  const [ignored, setIgnored] = useState(0)
   const [error, setError] = useState('')
-
-  /** Baixa a cópia como `bichodex-AAAA-MM-DD.json`, por um link temporário. */
-  function download() {
-    const backup = exportBackup()
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `bichodex-${backup.exportedAt.slice(0, 10)}.json`
-    document.body.append(link)
-    link.click()
-    link.remove()
-    // libera o endereço do blob depois de o navegador começar o download
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
 
   /** Lê o arquivo escolhido e, se for uma cópia válida, pede confirmação (nada é gravado ainda). */
   async function pick(file: File | undefined) {
     if (!file) return
     setError('')
-    const backup = parseBackup(await file.text())
-    if (backup) setPending(backup)
-    else setError('Este arquivo não é uma cópia de dados do Bichodex.')
+    const result = parseBackup(await file.text())
+    if (result.ok) {
+      setPending(result.backup)
+      setIgnored(result.ignoradas.length)
+    } else if (result.motivo === 'versao-mais-nova') {
+      setError(
+        'Esta cópia foi feita por uma versão mais nova do Bichodex. Atualize o app neste aparelho (feche e abra de novo) e tente importar outra vez.',
+      )
+    } else {
+      setError('Este arquivo não é uma cópia de dados do Bichodex.')
+    }
     // limpa o seletor para escolher o mesmo arquivo de novo disparar o onChange
     if (input.current) input.current.value = ''
   }
@@ -58,8 +83,9 @@ export function Backup({ importOnly = false }: Props) {
     location.reload()
   }
 
-  // a cópia vem de um arquivo qualquer: só confia em `seen` se for mesmo uma lista
+  // `seen` pode ter ficado de fora da cópia (ilegível): aí a contagem é zero
   const seenCount = Array.isArray(pending?.data.seen) ? pending.data.seen.length : 0
+  const exportedAt = pending ? new Date(pending.exportedAt) : null
 
   return (
     <section className="backup">
@@ -82,9 +108,13 @@ export function Backup({ importOnly = false }: Props) {
       {pending ? (
         <div className="backup-confirm" role="alert">
           <p>
-            Cópia de {new Date(pending.exportedAt).toLocaleDateString('pt-BR')}, com {formatNumber(seenCount)}{' '}
-            {seenCount === 1 ? 'espécie avistada' : 'espécies avistadas'}. Os dados atuais deste aparelho serão
-            substituídos.
+            {exportedAt && !Number.isNaN(exportedAt.getTime())
+              ? `Cópia de ${exportedAt.toLocaleDateString('pt-BR')}`
+              : 'Cópia sem data'}
+            , com {formatNumber(seenCount)} {seenCount === 1 ? 'espécie avistada' : 'espécies avistadas'}. Os dados
+            atuais deste aparelho serão substituídos.
+            {ignored > 0 &&
+              ` ${ignored === 1 ? 'Um item da cópia estava ilegível e vai ficar de fora.' : `${formatNumber(ignored)} itens da cópia estavam ilegíveis e vão ficar de fora.`}`}
           </p>
           <div className="backup-actions">
             <button className="btn btn-primary" onClick={confirm}>
@@ -101,7 +131,13 @@ export function Backup({ importOnly = false }: Props) {
         </button>
       ) : (
         <div className="backup-actions">
-          <button className="btn" onClick={download}>
+          <button
+            className="btn"
+            onClick={() => {
+              baixarBackup()
+              onExportado?.()
+            }}
+          >
             📤 Exportar dados
           </button>
           <button className="btn" onClick={() => input.current?.click()}>
@@ -115,5 +151,56 @@ export function Backup({ importOnly = false }: Props) {
         </p>
       )}
     </section>
+  )
+}
+
+/**
+ * Lembrete discreto de backup, no alto da Minha dex: aparece quando lembreteDeBackupDevido (storage.ts)
+ * diz que é hora e some quando `fechado` é true, o que a Minha dex faz ao exportar a cópia (por aqui ou
+ * pelo botão do fim da página) ou ao tocar em "Depois" (volta em 30 dias). Os dois botões chamam `onFechar`.
+ */
+export function LembreteDeBackup({
+  seenCount,
+  fechado,
+  onFechar,
+}: {
+  /** Quantas espécies a pessoa já avistou (o lembrete só aparece a partir de um mínimo). */
+  seenCount: number
+  /** Quem mostra o lembrete já o fechou nesta visita. */
+  fechado: boolean
+  /** Chamado depois de exportar ou de adiar, para a Minha dex esconder o lembrete. */
+  onFechar: () => void
+}) {
+  // a regra é lida do localStorage só quando a contagem muda, não a cada render
+  const devido = useMemo(() => lembreteDeBackupDevido(seenCount), [seenCount])
+  if (fechado || !devido) return null
+
+  return (
+    <aside className="notice backup-reminder" aria-label="Lembrete de cópia dos dados">
+      <p>
+        💾 Sua dex fica só neste navegador e pode se perder se os dados do site forem apagados. Que tal guardar uma
+        cópia?
+      </p>
+      <div className="backup-actions">
+        <button
+          className="btn"
+          onClick={() => {
+            baixarBackup()
+            onFechar()
+          }}
+        >
+          📤 Exportar dados
+        </button>
+        <button
+          className="link-btn"
+          onClick={() => {
+            adiarLembreteDeBackup()
+            onFechar()
+          }}
+        >
+          Depois
+        </button>
+      </div>
+    </aside>
   )
 }

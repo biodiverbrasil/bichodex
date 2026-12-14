@@ -32,6 +32,7 @@ React + TypeScript + Vite, sem backend.
 npm install
 npm run dev      # servidor de desenvolvimento
 npm run build    # checagem de tipos + build em dist/
+npm test         # testes automáticos (Vitest)
 npm run deploy   # build e publicação no GitHub Pages (branch gh-pages)
 npm run jogos    # copia os jogos de biodiversigames/ para public/jogos/ (já roda antes do dev e do build)
 ```

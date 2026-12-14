@@ -1,0 +1,29 @@
+# Integração contínua: a cada push e pull request, instala as dependências, faz o build (checagem de
+# tipos + Vite) e roda os testes (Vitest). Não publica nada: o deploy do site continua manual, por
+# `npm run deploy` (ver docs/manutencao.md).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-e-testes:
+    name: Build e testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test

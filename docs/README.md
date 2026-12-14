@@ -19,12 +19,13 @@ O [README do Biodiversigames](../biodiversigames/README.md) continua sendo o gui
 npm install
 npm run dev      # servidor local (antes, copia os jogos para public/jogos/)
 npm run build    # tsc (checagem de tipos) + vite build em dist/
+npm test         # testes automáticos (Vitest), hoje do src/storage.ts
 npm run deploy   # build e publica no GitHub Pages (branch gh-pages)
 ```
 
 No Windows, o `iniciar.bat` faz `npm install` (quando o `package-lock.json` muda) e abre o `npm run dev` com dois cliques.
 
-Requisitos: Node 18+ (os geradores dos jogos usam o `fetch` nativo).
+Requisitos: Node 22.12+ (o Vitest 5 exige `^22.12.0 || ^24.0.0 || >=26.0.0`, e o Vite 8, `^20.19.0 || >=22.12.0`; o CI usa o Node 24). Os geradores dos jogos usam o `fetch` nativo.
 
 ## Onde estão os comentários
 

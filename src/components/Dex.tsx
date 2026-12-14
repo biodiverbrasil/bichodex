@@ -1,13 +1,14 @@
 // Aba "Minha dex": o álbum das espécies avistadas, com barras de progresso por categoria e
 // sugestões de espécies da região que ainda faltam. Usada pelo App.tsx, que guarda a lista de
 // avistadas (só ids, no localStorage) e as contagens da região. Os dados de cada espécie
-// avistada (nome, foto) vêm do iNaturalist por fetchTaxaByIds. No fim, mostra o Backup.
+// avistada (nome, foto) vêm do iNaturalist por fetchTaxaByIds. No alto, o lembrete de backup (quando
+// é hora); no fim, o Backup.
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { fetchTaxaByIds, type SpeciesCount, type Taxon } from '../api'
 import { CATEGORIES, categoryOf } from '../categories'
 import { formatNumber } from '../format'
-import { Backup } from './Backup'
+import { Backup, LembreteDeBackup } from './Backup'
 import { SpeciesCard } from './SpeciesCard'
 
 interface Props {
@@ -31,6 +32,8 @@ export function Dex({ seen, counts, regional, onOpen, onToggleSeen, onStartDeck 
   const [failed, setFailed] = useState(false)
   /** Ids já pedidos ao servidor (com ou sem resposta), para não pedir de novo. */
   const requested = useRef(new Set<number>())
+  /** Lembrete de backup fechado nesta visita (exportou pelo lembrete ou pelo botão do fim, ou adiou). */
+  const [lembreteFechado, setLembreteFechado] = useState(false)
 
   // só busca o que ainda não foi pedido, para marcar ou desmarcar não recarregar o álbum inteiro
   useEffect(() => {
@@ -84,6 +87,12 @@ export function Dex({ seen, counts, regional, onOpen, onToggleSeen, onStartDeck 
             : `${formatNumber(seen.length)} ${seen.length === 1 ? 'espécie avistada' : 'espécies avistadas'}`}
         </p>
       </header>
+
+      <LembreteDeBackup
+        seenCount={seen.length}
+        fechado={lembreteFechado}
+        onFechar={() => setLembreteFechado(true)}
+      />
 
       <ul className="dex-progress">
         {CATEGORIES.filter((c) => c.iconic && (counts[c.iconic] || byCategory.get(c.id))).map((c) => {
@@ -154,7 +163,7 @@ export function Dex({ seen, counts, regional, onOpen, onToggleSeen, onStartDeck 
         </section>
       )}
 
-      <Backup />
+      <Backup onExportado={() => setLembreteFechado(true)} />
     </>
   )
 }

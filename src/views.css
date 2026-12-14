@@ -241,6 +241,22 @@
   justify-content: center;
 }
 
+/* lembrete de backup no alto da Minha dex */
+.backup-reminder {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1.2rem;
+}
+
+.backup-reminder p {
+  margin: 0;
+}
+
+.backup-reminder .backup-actions {
+  align-items: center;
+  gap: 1rem;
+}
+
 /* ---------- Baralho de descobertas ---------- */
 
 .sheet.deck,

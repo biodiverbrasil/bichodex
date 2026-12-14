@@ -9,6 +9,7 @@
     "dev": "vite",
     "prebuild": "npm run jogos",
     "build": "tsc && vite build",
+    "test": "vitest run",
     "preview": "vite preview",
     "icons": "pwa-assets-generator",
     "deploy": "npm run build && cd dist && git init -q -b gh-pages && git add -A && git commit -q -m Deploy && git push -f https://github.com/robsonbaioco/bichodex.git gh-pages"
@@ -35,6 +36,7 @@
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-react": "^6.1.2",
     "typescript": "^7.0.2",
-    "vite": "^8.3.3"
+    "vite": "^8.3.3",
+    "vitest": "^5.1.2"
   }
 }

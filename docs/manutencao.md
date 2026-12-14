@@ -2,7 +2,7 @@
 
 Receitas para as mudanças mais comuns e a lista de pontos frágeis conhecidos.
 
-Antes de terminar qualquer mudança: `npm run build` (faz a checagem de tipos) e um teste em `npm run dev`. O `localStorage` do servidor local pode ter dados de teste; se for mexer neles, exporte um backup antes (aba Minha dex).
+Antes de terminar qualquer mudança: `npm run build` (faz a checagem de tipos), `npm test` (testes do `storage.ts` e do `mudanca.ts`) e um teste em `npm run dev`. O GitHub Actions roda o build e os testes a cada push e pull request (`.github/workflows/ci.yml`); ele **não publica** o site: o deploy continua manual. O `localStorage` do servidor local pode ter dados de teste; se for mexer neles, exporte um backup antes (aba Minha dex).
 
 ## Publicar (deploy)
 
@@ -11,6 +11,27 @@ npm run deploy
 ```
 
 Gera o `dist/`, cria nele um repositório temporário na branch `gh-pages` e faz `push -f` para `github.com/robsonbaioco/bichodex`. O site fica em <https://robsonbaioco.github.io/bichodex/>. Quem está com o app aberto recebe a versão nova sozinho (ver [aviso de atualização](dados-e-apis.md)).
+
+## Mudar o site de endereço
+
+Os dados de quem já usa passam sozinhos para o endereço novo (ver [Mudança de endereço](dados-e-apis.md#mudança-de-endereço)), desde que a ordem seja esta:
+
+1. Trocar o endereço em: `src/enderecos.ts` (`SITE_URL`), `biodiversigames/shared/common.js` (`bichodexUrl`; `npm run jogos` copia para os três jogos), `package.json` (`deploy`), `README.md`, `biodiversigames/README.md`, `docs/biodiversigames.md` e este arquivo. Com domínio próprio no GitHub Pages, criar `public/CNAME`.
+2. Conferir que a origem antiga está em `ORIGENS_ANTIGAS` (`src/enderecos.ts`).
+3. Publicar no endereço novo e testar.
+4. Só então pôr a página de `endereco-antigo/` no endereço antigo (passos no `LEIA-ME.md` de lá).
+
+## Mudar o formato de um dado salvo
+
+Vale para qualquer mudança no que fica no `localStorage` com o prefixo `bichodex:` (campo obrigatório novo, chave renomeada, tipo diferente). Quem já usa o app não pode perder a dex, e backups antigos precisam continuar entrando.
+
+1. Em `src/storage.ts`, some 1 em `VERSAO_DO_FORMATO` e descreva a versão nova no comentário dela.
+2. Escreva a função `migrarV<n>paraV<n+1>`, que recebe os dados da versão anterior (chaves sem o prefixo, valores já decodificados) e devolve os da nova, e acrescente no **fim** de `MIGRACOES`. Nunca altere uma migração que já foi publicada.
+3. Ajuste o validador da chave em `VALIDADORES` (chave nova precisa de validador novo).
+4. Em `src/storage.test.ts`, acrescente um teste da migração com dados no formato anterior.
+5. Atualize a tabela de versões e a de chaves em [Dados e APIs](dados-e-apis.md).
+
+Campo **opcional** novo não precisa de versão nova: basta o validador aceitar a falta dele (como `best` em `progress` e `ended` em `trail`).
 
 ## Data comemorativa nova
 
@@ -93,7 +114,15 @@ Coisas que funcionam hoje, mas quebram fácil ou têm comportamento que surpreen
 **Mapa**
 - Mostra no máximo os 200 registros mais recentes.
 
+**Dados salvos**
+- Versão antiga do app sobre dados de um formato mais novo: a partir desta versão o app mostra só a tela "versão antiga" e o `storage.ts` não grava nada (ver [Dados e APIs](dados-e-apis.md#versão-do-formato-e-validação)). Os pacotes publicados **antes** dessa trava (formato 2 ou anterior, ainda em cache em algum aparelho) não a têm: sobre dados de um formato 3 ou maior, o `load` deles pode mandar para `:corrupt` uma chave que não reconhecem e gravar o padrão. Leve isso em conta ao criar o formato 3.
+- Uma aba antiga que já estava aberta quando outra aba migrou os dados para um formato mais novo para de gravar em silêncio: não há aviso na tela até a página recarregar (o `UpdatePrompt` recarrega sozinho fora dos jogos).
+- Chave com valor ilegível cuja cópia `:corrupt` não coube (cota cheia): o `save` não grava nessa chave até a cópia caber, e a pessoa não é avisada de que as mudanças não estão sendo salvas (ver [Dados e APIs](dados-e-apis.md#versão-do-formato-e-validação)).
+- As cópias `bichodex:<chave>:corrupt` e `:corrupt:<momento>` não têm tela: só dá para ver e recuperar pelas ferramentas do navegador. Nada as apaga, então ocupam espaço até alguém remover à mão.
+- Não há detecção de "os dados sumiram" (o navegador apagou o `localStorage`): quem perde os dados cai na tela de boas-vindas, que oferece importar a cópia.
+
 **Infra**
+- O CI (`ci.yml`) só confere build e testes. O deploy segue manual por `npm run deploy` (push forçado de `dist/` para `gh-pages`).
 - Para limpar o cache do `sw.js` de todos, troque o nome `bichodex-v1`.
 - `updates.ts` depende do padrão `assets/index-*.js` no HTML.
 - O cartão de instalação não aparece no Safari/iOS (lá não existe `beforeinstallprompt`).

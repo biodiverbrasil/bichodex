@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Página que fica no endereço ANTIGO do Bichodex: leva os dados da pessoa para o endereço novo e redireciona.
+     Como publicar: LEIA-ME.md desta pasta. A lógica fica em mudanca.js. -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- o endereço novo só aceita os dados sem perguntar se souber que a visita veio daqui -->
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="robots" content="noindex" />
+    <title>O Bichodex mudou de endereço</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0c1512; color: #eef5f1; font: 18px/1.5 system-ui, sans-serif; }
+      main { max-width: 26rem; padding: 1.5rem; text-align: center; }
+      a, button { display: inline-block; margin: 0.4rem; padding: 0.8rem 1.2rem; border: 0; border-radius: 0.7rem; background: #17a066; color: #04150d; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+      [hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>O Bichodex mudou de endereço</h1>
+      <p id="aviso">Levando você e os seus dados para o endereço novo…</p>
+      <p id="falha" hidden>
+        Não deu para levar seus dados sozinho. Baixe a cópia e, no endereço novo, importe-a em Minha dex. Eles continuam guardados aqui.
+      </p>
+      <button id="baixar" type="button" hidden>Baixar meus dados</button>
+      <a id="novo" hidden>Abrir o Bichodex novo</a>
+      <noscript>Para abrir o Bichodex, ligue o JavaScript neste site.</noscript>
+    </main>
+    <script src="mudanca.js"></script>
+  </body>
+</html>
