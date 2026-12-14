@@ -2,7 +2,7 @@
 
 Receitas para as mudanças mais comuns e a lista de pontos frágeis conhecidos.
 
-Antes de terminar qualquer mudança: `npm run build` (faz a checagem de tipos), `npm test` (testes do `storage.ts`) e um teste em `npm run dev`. O GitHub Actions roda o build e os testes a cada push e pull request (`.github/workflows/ci.yml`); ele **não publica** o site: o deploy continua manual. O `localStorage` do servidor local pode ter dados de teste; se for mexer neles, exporte um backup antes (aba Minha dex).
+Antes de terminar qualquer mudança: `npm run build` (faz a checagem de tipos), `npm test` (testes do `storage.ts` e do `mudanca.ts`) e um teste em `npm run dev`. O GitHub Actions roda o build e os testes a cada push e pull request (`.github/workflows/ci.yml`); ele **não publica** o site: o deploy continua manual. O `localStorage` do servidor local pode ter dados de teste; se for mexer neles, exporte um backup antes (aba Minha dex).
 
 ## Publicar (deploy)
 
@@ -11,6 +11,15 @@ npm run deploy
 ```
 
 Gera o `dist/`, cria nele um repositório temporário na branch `gh-pages` e faz `push -f` para `github.com/robsonbaioco/bichodex`. O site fica em <https://robsonbaioco.github.io/bichodex/>. Quem está com o app aberto recebe a versão nova sozinho (ver [aviso de atualização](dados-e-apis.md)).
+
+## Mudar o site de endereço
+
+Os dados de quem já usa passam sozinhos para o endereço novo (ver [Mudança de endereço](dados-e-apis.md#mudança-de-endereço)), desde que a ordem seja esta:
+
+1. Trocar o endereço em: `src/enderecos.ts` (`SITE_URL`), `biodiversigames/shared/common.js` (`bichodexUrl`; `npm run jogos` copia para os três jogos), `package.json` (`deploy`), `README.md`, `biodiversigames/README.md`, `docs/biodiversigames.md` e este arquivo. Com domínio próprio no GitHub Pages, criar `public/CNAME`.
+2. Conferir que a origem antiga está em `ORIGENS_ANTIGAS` (`src/enderecos.ts`).
+3. Publicar no endereço novo e testar.
+4. Só então pôr a página de `endereco-antigo/` no endereço antigo (passos no `LEIA-ME.md` de lá).
 
 ## Mudar o formato de um dado salvo
 

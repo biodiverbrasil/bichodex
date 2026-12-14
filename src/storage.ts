@@ -4,7 +4,8 @@
 // - App.tsx: load/save (local, raio, dex, trilha, progresso) e pedirPersistencia (ao marcar uma espécie);
 // - themes.ts, highlights.ts, missions.ts e Game2048.tsx: load/save das chaves deles;
 // - Backup.tsx: exportar/importar (exportBackup, parseBackup, restoreBackup) e o lembrete de backup
-//   (lembreteDeBackupDevido, registrarBackupFeito, adiarLembreteDeBackup).
+//   (lembreteDeBackupDevido, registrarBackupFeito, adiarLembreteDeBackup);
+// - mudanca.ts: parseBackup, load e substituirChaves, para receber os dados do endereço antigo.
 //
 // O formato salvo tem versão (`bichodex:schemaVersion`): migrarArmazenamento aplica a cadeia MIGRACOES
 // aos dados de versões antigas. Cada leitura confere o formato da chave (VALIDADORES); o que não passa vai
@@ -15,7 +16,7 @@
 // não pôde ser copiado para `:corrupt` não é regravada por `save`. Os testes ficam em storage.test.ts.
 
 /** Prefixo de todas as chaves do app no localStorage (separa dos outros sites da mesma origem). */
-const PREFIX = 'bichodex:'
+export const PREFIX = 'bichodex:'
 
 /**
  * Versão atual do formato salvo, gravada em `bichodex:schemaVersion` e no campo `version` do backup.
@@ -31,6 +32,8 @@ const CHAVE_VERSAO = 'schemaVersion'
 const CHAVE_ULTIMO_BACKUP = 'lastBackupAt'
 /** Chave com a data (ISO) em que a pessoa adiou o lembrete de backup. */
 const CHAVE_LEMBRETE_ADIADO = 'backupSnoozedAt'
+/** Chave com os ids dos pacotes já trazidos do endereço antigo (mudanca.ts). */
+export const CHAVE_MUDANCA = 'migratedFrom'
 /**
  * Sufixo da chave que guarda o valor bruto de uma chave ilegível ou fora do formato. A primeira cópia de
  * uma chave fica em `<chave>:corrupt`; as seguintes, em `<chave>:corrupt:<momento>` (ver guardarCorrompido).
@@ -55,11 +58,11 @@ function copiaCorrompida(key: string): boolean {
 }
 
 /**
- * true para chaves de controle (versão, lembrete, cópias `:corrupt` e `:corrupt:<momento>`), que não são
+ * true para chaves de controle (versão, lembrete, mudança de endereço, cópias `:corrupt` e `:corrupt:<momento>`), que não são
  * dados: ficam fora do backup e da migração.
  */
 function chaveDeControle(key: string): boolean {
-  return key === CHAVE_VERSAO || key === CHAVE_ULTIMO_BACKUP || key === CHAVE_LEMBRETE_ADIADO || copiaCorrompida(key)
+  return [CHAVE_VERSAO, CHAVE_ULTIMO_BACKUP, CHAVE_LEMBRETE_ADIADO, CHAVE_MUDANCA].includes(key) || copiaCorrompida(key)
 }
 
 // ---------- Validação do formato ----------
@@ -115,6 +118,7 @@ const VALIDADORES: Record<string, (value: unknown) => boolean> = {
   [CHAVE_VERSAO]: (v) => Number.isSafeInteger(v) && (v as number) >= 1,
   [CHAVE_ULTIMO_BACKUP]: (v) => typeof v === 'string',
   [CHAVE_LEMBRETE_ADIADO]: (v) => typeof v === 'string',
+  [CHAVE_MUDANCA]: (v) => Array.isArray(v) && v.every((id) => typeof id === 'string'),
 }
 
 /** true se `value` está no formato esperado da chave (chaves sem validador sempre passam). */
@@ -240,7 +244,7 @@ function chavesSalvas(): [string, string][] {
  * prefixo, textos brutos). Se a gravação falhar no meio (cota cheia, por exemplo), desfaz: apaga o que já
  * foi gravado, devolve os valores antigos, exatamente como estavam, e relança o erro.
  */
-function substituirChaves(previous: readonly (readonly [string, string])[], next: readonly (readonly [string, string])[]): void {
+export function substituirChaves(previous: readonly (readonly [string, string])[], next: readonly (readonly [string, string])[]): void {
   try {
     previous.forEach(([key]) => localStorage.removeItem(key))
     for (const [key, raw] of next) localStorage.setItem(key, raw)
@@ -416,13 +420,13 @@ export function parseBackup(text: string): LeituraDoBackup {
  * chaves `bichodex:` e grava as da cópia, a versão do formato e a data da cópia (para o lembrete de backup).
  * A data vem do arquivo, que não é confiável: se estiver no futuro em relação a `now`, grava `now` (uma
  * data futura calaria o lembrete para sempre); se for ilegível, não grava nenhuma.
- * As cópias `:corrupt` não são apagadas. Se a gravação falhar no meio (cota cheia, por exemplo), desfaz:
+ * As cópias `:corrupt` não são apagadas, nem `migratedFrom` (senão o link antigo somaria os dados de novo). Se a gravação falhar no meio (cota cheia, por exemplo), desfaz:
  * devolve os valores antigos, exatamente como estavam, e relança o erro para quem chama avisar a pessoa.
  */
 export function restoreBackup(backup: BackupData, now = new Date()): void {
   if (backup.version !== VERSAO_DO_FORMATO) throw new Error('A cópia precisa passar por parseBackup antes de ser restaurada.')
   // chaves e valores atuais são lidos antes de apagar: servem para desfazer se algo der errado
-  const previous = chavesSalvas().filter(([key]) => !copiaCorrompida(key))
+  const previous = chavesSalvas().filter(([key]) => !copiaCorrompida(key) && key !== PREFIX + CHAVE_MUDANCA)
   // os textos a gravar são montados antes de apagar qualquer coisa (um valor que não vira JSON falha aqui)
   const next = Object.entries(backup.data)
     .filter(([key]) => !chaveDeControle(key))

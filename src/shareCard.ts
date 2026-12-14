@@ -1,11 +1,9 @@
 // Desenha o cartão de conquista ("espécie avistada") em um canvas, pronto para virar imagem.
-// Usado por ShareAchievement.tsx (drawCard, CARD_SIZES); loadImage também serve ao Coloring.tsx e SITE_URL
-// à Trilha e ao Bicho 2048. Só canvas 2D, sem estado nem armazenamento; as cores e a fonte dos títulos vêm do tema (themes.ts).
+// Usado por ShareAchievement.tsx (drawCard, CARD_SIZES); loadImage também serve ao Coloring.tsx.
+// Só canvas 2D, sem estado nem armazenamento; as cores e a fonte dos títulos vêm do tema (themes.ts).
 
+import { SITE_LEGIVEL } from './enderecos'
 import type { Theme } from './themes'
-
-/** Endereço público do Bichodex, impresso no cartão e incluído no texto de compartilhamento. */
-export const SITE_URL = 'https://robsonbaioco.github.io/bichodex/'
 
 /** Formato do cartão: post de feed (4:5) ou stories (9:16). */
 export type CardFormat = 'feed' | 'stories'
@@ -133,7 +131,7 @@ export function drawCard(canvas: HTMLCanvasElement, data: CardData): void {
   ctx.font = `600 30px ${FONT}`
   ctx.fillStyle = soft(0.85)
   ctx.textAlign = 'right'
-  ctx.fillText(SITE_URL.replace(/^https:\/\/|\/$/g, ''), W - MARGIN, 96)
+  ctx.fillText(SITE_LEGIVEL, W - MARGIN, 96)
   ctx.textAlign = 'left'
 
   // Foto

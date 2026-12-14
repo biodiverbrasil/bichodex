@@ -24,6 +24,7 @@ Chaves de controle (não são dados da pessoa e **não entram no backup**):
 | `bichodex:schemaVersion` | `storage.ts` (`migrarArmazenamento`, `restoreBackup`) | versão do formato salvo (hoje 2) |
 | `bichodex:lastBackupAt` | `storage.ts` (`registrarBackupFeito`, `restoreBackup`) | data ISO da última cópia exportada ou importada (na importação, a data do arquivo, ou a de agora se a do arquivo estiver no futuro) |
 | `bichodex:backupSnoozedAt` | `storage.ts` (`adiarLembreteDeBackup`) | data ISO em que a pessoa tocou em "Depois" no lembrete |
+| `bichodex:migratedFrom` | `mudanca.ts` (`trazer`) | ids dos pacotes já trazidos do endereço antigo (até 10); a restauração de um backup não apaga |
 | `bichodex:<chave>:corrupt` | `storage.ts` (`load`) | texto bruto de uma chave que estava ilegível ou fora do formato (a primeira vez) |
 | `bichodex:<chave>:corrupt:<momento>` | `storage.ts` (`load`) | o mesmo, das vezes seguintes: `<momento>` é o `Date.now()` da cópia (com `-1`, `-2`... se o nome já existir) |
 
@@ -72,6 +73,23 @@ Depois de migrar, `seen` e `zoo` são limpos em qualquer versão (só ids inteir
 ### Lembrete de backup
 
 No alto da Minha dex, `LembreteDeBackup` (`Backup.tsx`) mostra um aviso com "Exportar dados" e "Depois" quando `lembreteDeBackupDevido` diz que é hora: a pessoa tem pelo menos 5 espécies avistadas e não exportou, importou nem adiou nos últimos 30 dias (`LEMBRETE_MINIMO_DE_ESPECIES` e `LEMBRETE_INTERVALO_EM_DIAS`). Datas ilegíveis ou no futuro em `lastBackupAt` e `backupSnoozedAt` são ignoradas, como se não existissem.
+
+### Mudança de endereço
+
+O navegador guarda os dados por endereço: sem ajuda, quem usa o Bichodex abriria o endereço novo com a dex vazia. A passagem é automática e fica toda no navegador:
+
+1. A página do endereço antigo (`endereco-antigo/`) lê as chaves `bichodex:` e as dos jogos, compacta e redireciona para `<novo>#migrar=<pacote>&rota=<#/...>`. O que vem depois do `#` não é enviado a servidor. Ela nunca apaga nada.
+2. O `main.tsx` tira o pacote do endereço, e `src/mudanca.ts` valida (a mesma leitura do backup, `parseBackup`) e junta com o que já existe, antes de montar o App.
+
+Regras de `mudanca.ts`:
+
+- **Só acrescenta**: as espécies antigas entram antes das daqui (a ordem é o número da dex). Para uma espécie que está nos dois, vale a data e o zoológico daqui. Tema, raio e local antigos só valem se a dex daqui está vazia. A sequência de dias é emendada se for contínua, os recordes ficam com o maior e as estatísticas dos jogos são somadas.
+- **Uma vez só**: o pacote é identificado pelo conteúdo (`migratedFrom`). Abrir o link antigo de novo não traz de volta uma espécie desmarcada aqui.
+- **Tudo ou nada**: se faltar espaço, volta ao que era e a tela avisa.
+- **Link de terceiros**: sem clique só quando a visita vem de uma origem de `ORIGENS_ANTIGAS` (`src/enderecos.ts`, conferida pelo `document.referrer`). De outro lugar, ou se o navegador esconde a origem, a tela `Mudanca` pergunta antes.
+- **Não vêm**: `daily` (cache), as cópias `:corrupt` e a partida do dia dos jogos (recomeça, sem contar duas vezes nas estatísticas).
+
+Limites: é preciso abrir o endereço antigo no mesmo navegador; o app instalado pelo endereço antigo precisa ser instalado de novo; no iPhone, o app instalado guarda os dados separados do Safari (não testado). A saída manual é o backup.
 
 ## APIs externas
 

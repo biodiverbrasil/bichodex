@@ -23,6 +23,9 @@ src/
   api.ts                todas as chamadas de rede e os tipos (Taxon, Place, Photo...)
   storage.ts            load/save no localStorage com validação, versão do formato e migrações, backup, lembrete de backup
   storage.test.ts       testes do storage.ts (Vitest, `npm test`)
+  enderecos.ts          endereço público do site e origens antigas aceitas
+  mudanca.ts            recebe os dados do endereço antigo (#migrar=) e junta com os daqui
+  mudanca.test.ts       testes da mudança, com a página antiga de verdade (endereco-antigo/mudanca.js)
   categories.ts         categorias (Mamíferos, Aves...) e categoryOf(taxon)
   format.ts             formatação para a tela: números, nomes, risco, raridade, datas, busca sem acento, slug
   photos.ts             fotos reaproveitáveis (isReusable) e URL grande (largeUrl), do cartão e do colorir
@@ -64,6 +67,7 @@ vite.config.ts          base './' (caminhos relativos), host: true
 | `MapView.tsx` | Aba Mapa (Leaflet) + lista das espécies por distância |
 | `Dex.tsx` | Aba Minha dex: álbum, progresso por categoria, sugestões, backup |
 | `Missions.tsx` | Aba Missões: sequência, missões do dia, medalhas |
+| `Mudanca.tsx` | Tela da mudança de endereço: pergunta se é para trazer os dados do link ou avisa que não deu |
 | `Games.tsx` | Aba Jogos: lista e jogo aberto (`#/jogos/<id>`) |
 | `Game2048.tsx` | Tela do Bicho 2048 |
 | `ThemePicker.tsx` | Janela "Tema e letra" |
@@ -114,4 +118,4 @@ Por hash, lido em `viewFromHash` e `selectedFromHash`:
 
 ## Inicialização (`src/main.tsx`)
 
-Importa as fontes `@fontsource` e o CSS, chama `migrarArmazenamento()` (`storage.ts`), aplica o tema salvo **antes** do primeiro render (para não piscar), monta `App`, `InstallPrompt` e `UpdatePrompt` e, só em produção, registra `./sw.js`. Se a migração devolve `'mais-novo'` (dados salvos por uma versão mais nova do app), não aplica o tema nem monta o `App`: mostra só a tela `AvisoDeVersaoAntiga`, que não lê nem grava dados, e o `UpdatePrompt`.
+Importa as fontes `@fontsource` e o CSS, chama `migrarArmazenamento()` (`storage.ts`), aplica o tema salvo **antes** do primeiro render (para não piscar), monta `App`, `InstallPrompt` e `UpdatePrompt` e, só em produção, registra `./sw.js`. Se o endereço traz `#migrar=` (dados do endereço antigo), junta esses dados antes de montar o `App` (`mudanca.ts`, ver [Mudança de endereço](dados-e-apis.md#mudança-de-endereço)). Se a migração devolve `'mais-novo'` (dados salvos por uma versão mais nova do app), não aplica o tema nem monta o `App`: mostra só a tela `AvisoDeVersaoAntiga`, que não lê nem grava dados, e o `UpdatePrompt`.
