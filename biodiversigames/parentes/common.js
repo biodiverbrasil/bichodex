@@ -325,7 +325,7 @@
   }
 
   // Link que abre o jogo direto na aba Jogos do Bichodex (#/jogos/<id>, mesmo id de src/components/Games.tsx).
-  const bichodexUrl = (id) => `https://robsonbaioco.github.io/bichodex/#/jogos/${id}`;
+  const bichodexUrl = (id) => `https://bichodex.biodiverbrasil.com.br/#/jogos/${id}`;
 
   // API pública usada pelos game.js e pelo catálogo.
   window.BG = { bichodexUrl, todayNumber, dailyIndex, shuffle, rng, load, save, recordResult, getStats, el, toast, modal, closeModal, share, statsPanel, countdown, lossScreen };

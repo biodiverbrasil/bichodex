@@ -2,7 +2,7 @@
 
 Catálogo dos seres vivos ao seu redor: informe sua localização e veja os animais, plantas, fungos e outros organismos já registrados na região, com ficha de cada espécie e cartão de conquista para compartilhar o que você avistou.
 
-**Acesse:** [robsonbaioco.github.io/bichodex](https://robsonbaioco.github.io/bichodex/) — funciona no navegador e pode ser instalado como aplicativo.
+**Acesse:** [bichodex.biodiverbrasil.com.br](https://bichodex.biodiverbrasil.com.br/) — funciona no navegador e pode ser instalado como aplicativo.
 
 ## O que tem
 
@@ -33,7 +33,7 @@ npm install
 npm run dev      # servidor de desenvolvimento
 npm run build    # checagem de tipos + build em dist/
 npm test         # testes automáticos (Vitest)
-npm run deploy   # build e publicação no GitHub Pages (branch gh-pages)
+npm run deploy   # build e publicação no Cloudflare Pages (conta do biodiverbrasil)
 npm run jogos    # copia os jogos de biodiversigames/ para public/jogos/ (já roda antes do dev e do build)
 ```
 

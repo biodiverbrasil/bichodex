@@ -2,3 +2,7 @@ node_modules
 dist
 *.local
 public/jogos
+.env
+.env.*
+.dev.vars
+.wrangler

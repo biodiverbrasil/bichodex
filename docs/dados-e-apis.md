@@ -121,7 +121,7 @@ Registrado só em produção.
 
 - `install` ativa na hora (`skipWaiting`); `activate` apaga caches com outro nome e assume as abas abertas (`clients.claim`).
 - Só intercepta **GET da mesma origem**. APIs e fotos passam direto, sem cache.
-- Estratégia "rede primeiro": busca na rede (navegações com `cache: 'no-cache'`, porque o GitHub Pages manda guardar por 10 min), guarda a cópia (só de respostas de sucesso) e, sem rede, serve a cópia. Navegação sem cópia recebe a página inicial (as rotas são por `#`).
+- Estratégia "rede primeiro": busca na rede (navegações com `cache: 'no-cache'`, porque há hospedagens que mandam guardar a página por alguns minutos; respostas redirecionadas são refeitas, porque o navegador as recusa vindas do service worker), guarda a cópia (só de respostas de sucesso) e, sem rede, serve a cópia. Navegação sem cópia recebe a página inicial (as rotas são por `#`).
 - Para jogar fora o cache antigo de todo mundo, troque o nome `bichodex-v1`.
 
 ## Aviso de atualização (`src/updates.ts` + `UpdatePrompt.tsx`)

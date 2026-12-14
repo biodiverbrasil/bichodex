@@ -20,7 +20,7 @@ npm install
 npm run dev      # servidor local (antes, copia os jogos para public/jogos/)
 npm run build    # tsc (checagem de tipos) + vite build em dist/
 npm test         # testes automáticos (Vitest), hoje do src/storage.ts
-npm run deploy   # build e publica no GitHub Pages (branch gh-pages)
+npm run deploy   # build e publica no Cloudflare Pages (conta do biodiverbrasil)
 ```
 
 No Windows, o `iniciar.bat` faz `npm install` (quando o `package-lock.json` muda) e abre o `npm run dev` com dois cliques.
@@ -35,5 +35,5 @@ Todo arquivo de código começa com um comentário dizendo o papel dele e com qu
 
 - Textos, nomes de variáveis novas e comentários em português do Brasil (os nomes antigos, em inglês, ficam como estão).
 - Sem backend: tudo roda no navegador, com APIs públicas e `localStorage`.
-- Navegação por `#` no endereço (funciona no GitHub Pages sem configuração de servidor).
+- Navegação por `#` no endereço (funciona em hospedagem estática, sem configuração de servidor).
 - `public/jogos/` e `dist/` são gerados e ficam fora do git. Não edite nada lá.

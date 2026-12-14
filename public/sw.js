@@ -18,18 +18,26 @@ self.addEventListener('activate', (event) => {
   )
 })
 
+// O navegador recusa, numa navegação, uma resposta que passou por redirecionamento (o Cloudflare Pages manda
+// jogos/<jogo>/index.html para jogos/<jogo>/). Refazer a resposta com o mesmo conteúdo tira essa marca.
+function semRedirecionamento(response) {
+  if (!response.redirected) return response
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers: response.headers })
+}
+
 // Toda resposta de sucesso da rede vira a cópia em cache; sem rede, serve a cópia (ou a página inicial, numa navegação).
 self.addEventListener('fetch', (event) => {
   const request = event.request
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return
 
-  // A página sempre confere com o servidor (o GitHub Pages manda guardar por 10 min), para uma versão nova
+  // A página sempre confere com o servidor (há hospedagens que mandam guardar a página por alguns minutos), para uma versão nova
   // chegar na hora; os arquivos de assets têm o hash no nome e podem vir do cache do navegador.
   const network =
     request.mode === 'navigate' ? fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(request)
 
   event.respondWith(
     network
+      .then(semRedirecionamento)
       .then((response) => {
         // grava só respostas de sucesso: um 404/500 passageiro não pode substituir a cópia boa do offline
         if (response.ok) {

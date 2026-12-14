@@ -4,7 +4,7 @@
 // a lista completa do que trocar está em docs/manutencao.md ("Mudar o site de endereço").
 
 /** Endereço público do Bichodex, com a barra no fim: impresso no cartão e incluído nos textos de compartilhar. */
-export const SITE_URL = 'https://robsonbaioco.github.io/bichodex/'
+export const SITE_URL = 'https://bichodex.biodiverbrasil.com.br/'
 
 /** SITE_URL sem o `https://` e sem a barra do fim, para imprimir. */
 export const SITE_LEGIVEL = SITE_URL.replace(/^https:\/\/|\/$/g, '')

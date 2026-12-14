@@ -10,7 +10,9 @@ Antes de terminar qualquer mudança: `npm run build` (faz a checagem de tipos), 
 npm run deploy
 ```
 
-Gera o `dist/`, cria nele um repositório temporário na branch `gh-pages` e faz `push -f` para `github.com/robsonbaioco/bichodex`. O site fica em <https://robsonbaioco.github.io/bichodex/>. Quem está com o app aberto recebe a versão nova sozinho (ver [aviso de atualização](dados-e-apis.md)).
+Gera o `dist/` e publica no Cloudflare Pages do biodiverbrasil (`scripts/publicar.mjs`, projeto `bichodex`). Precisa de `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` no `.env` da raiz. O site fica em <https://bichodex.biodiverbrasil.com.br/>. Quem está com o app aberto recebe a versão nova sozinho (ver [aviso de atualização](dados-e-apis.md)).
+
+Primeira vez: criar o projeto (`npx wrangler pages project create bichodex --production-branch=main`) e ligar o domínio no painel da Cloudflare (projeto → Custom domains).
 
 ## Mudar o site de endereço
 
@@ -122,7 +124,7 @@ Coisas que funcionam hoje, mas quebram fácil ou têm comportamento que surpreen
 - Não há detecção de "os dados sumiram" (o navegador apagou o `localStorage`): quem perde os dados cai na tela de boas-vindas, que oferece importar a cópia.
 
 **Infra**
-- O CI (`ci.yml`) só confere build e testes. O deploy segue manual por `npm run deploy` (push forçado de `dist/` para `gh-pages`).
+- O CI (`ci.yml`) só confere build e testes. O deploy segue manual por `npm run deploy` (Cloudflare Pages).
 - Para limpar o cache do `sw.js` de todos, troque o nome `bichodex-v1`.
 - `updates.ts` depende do padrão `assets/index-*.js` no HTML.
 - O cartão de instalação não aparece no Safari/iOS (lá não existe `beforeinstallprompt`).

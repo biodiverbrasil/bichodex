@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react'
 // preenchido por scripts/copiar-jogos.mjs antes do dev e do build.
 export default defineConfig({
   // Caminhos relativos: o mesmo build serve para web e para empacotar com Capacitor.
-  // Também é o que permite servir no GitHub Pages em /bichodex/ sem configurar o caminho.
+  // Também é o que permite servir numa subpasta sem configurar o caminho.
   base: './',
   plugins: [react()],
   // host: true expõe o servidor de dev na rede local, para abrir no celular pelo IP do PC.

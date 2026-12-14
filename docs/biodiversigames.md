@@ -42,7 +42,7 @@ O `biodiversigames/index.html` (catálogo) só é usado no zip do itch.io ou ao 
 | `toast`, `modal`, `closeModal` | Avisos e janela (uma por vez; fecha no ✕, fora ou Esc) |
 | `statsPanel`, `countdown`, `lossScreen` | Painel de estatísticas, contagem até o próximo desafio, tela de derrota |
 | `share(text)` | Copia o resultado (área de transferência → `execCommand` → modal com o texto) |
-| `bichodexUrl(id)` | `https://robsonbaioco.github.io/bichodex/#/jogos/<id>` (link do texto compartilhado) |
+| `bichodexUrl(id)` | `https://bichodex.biodiverbrasil.com.br/#/jogos/<id>` (link do texto compartilhado) |
 
 ## Regras
 
