@@ -12,7 +12,7 @@ npm run deploy
 
 Gera o `dist/` e publica no Cloudflare Pages do biodiverbrasil (`scripts/publicar.mjs`, projeto `bichodex`). Precisa de `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` no `.env` da raiz. O site fica em <https://bichodex.biodiverbrasil.com.br/>. Quem está com o app aberto recebe a versão nova sozinho (ver [aviso de atualização](dados-e-apis.md)).
 
-Primeira vez: criar o projeto (`npx wrangler pages project create bichodex --production-branch=main`) e ligar o domínio no painel da Cloudflare (projeto → Custom domains).
+Primeira vez: criar o projeto (`npx wrangler pages project create bichodex --production-branch=main --force`; sem o `--force`, o wrangler desvia para Workers) e ligar o domínio no painel da Cloudflare (projeto → Custom domains).
 
 ## Mudar o site de endereço
 
