@@ -113,6 +113,8 @@ Os parâmetros comuns das buscas por área (`areaParams`) são: círculo `lat`/`
 
 ### Nome do lugar
 
+O nome não atrasa as buscas: o `LocationPicker` entrega a posição na hora, com as coordenadas como rótulo provisório, e o `App` (`darNome`) troca pelo nome quando ele chega. Por isso os efeitos de busca dependem de `lat`/`lng`, **nunca do objeto `place`**: senão a chegada do nome refaria todas. Se o app fechar antes, a próxima abertura procura só na malha.
+
 `reverseGeocode` procura primeiro no próprio aparelho: `src/municipios.ts` baixa `public/municipios-ibge.json` (malha municipal simplificada do IBGE, ~400 KB na rede) e acha o município cujo contorno contém o ponto. A BigDataCloud é a **reserva**: só recebe a posição se o ponto ficar fora do Brasil ou se a malha não puder ser baixada. Longe do Brasil, a malha nem é baixada. Se nada servir, a tela mostra as coordenadas.
 
 Limites da malha: só município, sem bairro; é de 2022 (falta Boa Esperança do Norte, MT); perto de divisas pode sair o vizinho (97% de acerto em 176 pontos sorteados); até 3 km fora do contorno ainda vale a cidade brasileira mais próxima, por causa do litoral simplificado, então uma cidade estrangeira colada na fronteira pode sair com o nome da brasileira.

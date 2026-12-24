@@ -1,8 +1,8 @@
-// Escolha do local: pela geolocalização do navegador (com o nome achado pelo reverseGeocode) ou buscando uma
+// Escolha do local: pela geolocalização do navegador (entregue só com as coordenadas; o App busca o nome) ou buscando uma
 // cidade no Open-Meteo. Usado pelo App na tela de boas-vindas e no painel "Trocar local"; entrega o Place
 // por `onPick`, e quem guarda (localStorage `bichodex:place`) é o App.
 import { useState, type FormEvent } from 'react'
-import { reverseGeocode, searchPlaces, type Place } from '../api'
+import { rotuloDasCoordenadas, searchPlaces, type Place } from '../api'
 
 // ~1 km de precisão: suficiente para a busca por raio e evita enviar a posição exata às APIs.
 const round = (n: number) => Math.round(n * 100) / 100
@@ -22,7 +22,7 @@ export function LocationPicker({ onPick }: { onPick: (place: Place) => void }) {
   const [searching, setSearching] = useState(false)
   const [results, setResults] = useState<Place[] | null>(null)
 
-  /** Pede a posição ao navegador (abre o pedido de permissão) e dá nome a ela; sem nome, usa as coordenadas. */
+  /** Pede a posição ao navegador (abre o pedido de permissão) e a entrega na hora, com as coordenadas no lugar do nome. */
   function locate() {
     if (!navigator.geolocation) {
       setError('Este navegador não oferece localização. Busque uma cidade abaixo.')
@@ -31,12 +31,11 @@ export function LocationPicker({ onPick }: { onPick: (place: Place) => void }) {
     setError(null)
     setLocating(true)
     navigator.geolocation.getCurrentPosition(
-      async (position) => {
+      (position) => {
         const lat = round(position.coords.latitude)
         const lng = round(position.coords.longitude)
         // não volta `locating` para falso: ao escolher o local, o App desmonta este componente
-        const label = await reverseGeocode(lat, lng).catch(() => null)
-        onPick({ lat, lng, label: label ?? `${lat.toFixed(2)}, ${lng.toFixed(2)}` })
+        onPick({ lat, lng, label: rotuloDasCoordenadas(lat, lng) })
       },
       (geoError) => {
         setLocating(false)

@@ -82,6 +82,10 @@ Acrescente **no fim e em lotes**: mudar a quantidade de puzzles reembaralha todo
 - **Jogo React** (como o 2048): crie o componente em `src/components/` e uma entrada em `GAMES` (`src/components/Games.tsx`).
 - **Jogo do Biodiversigames** (HTML puro): crie a pasta em `biodiversigames/<id>/` seguindo o modelo dos outros (`index.html`, `game.js`, `style.css`, `data.js`) e acrescente o id em **três** lugares: `GAMES` de `scripts/copiar-jogos.mjs`, `GAMES` de `biodiversigames/tools/package.mjs` e `GAMES` de `Games.tsx` (com `src`). Use uma chave de `localStorage` própria (`<id>:...`).
 
+## Página de privacidade
+
+`public/privacidade.html` é uma página solta, com link na tela de boas-vindas e no rodapé. **Serviço novo na CSP ou dado novo salvo ou enviado: atualize a página e a data dela no mesmo commit.**
+
 ## Malha dos municípios
 
 `npm run municipios` baixa do IBGE os limites e os nomes e refaz `public/municipios-ibge.json`; o console lista os municípios que ainda não têm limite na malha. Rode quando o IBGE publicar uma malha nova e, depois, `npm test`.

@@ -47,7 +47,7 @@ src/
   themes.css            temas Élfico e Jogo
   themes-ousados.css    Graffiti, Cordel, Naturalista, Terminal, Noturno, Colecionável, Parque
   assets/               imagens do tema Graffiti
-public/                 copiado como está para dist/: ícones, manifest, sw.js, municipios-ibge.json
+public/                 copiado como está para dist/: ícones, manifest, sw.js, municipios-ibge.json, privacidade.html
 scripts/gerar-municipios.mjs  gera public/municipios-ibge.json (npm run municipios)
 scripts/copiar-jogos.mjs  copia os jogos de biodiversigames/ para public/jogos/
 biodiversigames/        os três jogos diários (fonte única) e seus geradores

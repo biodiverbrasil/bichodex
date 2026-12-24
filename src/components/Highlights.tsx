@@ -68,7 +68,7 @@ function SpecialDayCard({ day, place, radius, onOpen, onExploreGroup }: { day: S
       .then(setGroupCount)
       .catch(() => {})
     return () => controller.abort()
-  }, [day, place, radius])
+  }, [day, place.lat, place.lng, radius])
 
   return (
     <article className="highlight highlight-special">
@@ -123,7 +123,7 @@ export function Highlights({ place, radius, seen, onOpen, onMarkSeen, onShare, o
       .then(setDaily)
       .catch(() => {})
     return () => controller.abort()
-  }, [place, radius])
+  }, [place.lat, place.lng, radius])
 
   const dailyDetail = useTaxonDetail(daily?.id)
 

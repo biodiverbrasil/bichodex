@@ -8,11 +8,14 @@ import {
   PER_PAGE,
   fetchCategoryCounts,
   fetchSpecies,
+  reverseGeocode,
+  rotuloDasCoordenadas,
   searchWorldSpecies,
   type Place,
   type SpeciesCount,
   type Taxon,
 } from './api'
+import { municipioDoPonto } from './municipios'
 import { CATEGORIES, type Category } from './categories'
 import { Backup } from './components/Backup'
 import { Coloring } from './components/Coloring'
@@ -185,7 +188,15 @@ export default function App() {
     [order, list.total],
   )
 
+  // as buscas dependem da posição, e não do objeto `place`: o nome da cidade chega depois e não pode refazê-las
+  const lat = place?.lat
+  const lng = place?.lng
+
   useEffect(() => save('place', place), [place])
+  // o app foi fechado antes de o nome chegar: procura de novo, só no aparelho
+  useEffect(() => {
+    if (place) void darNome(place, municipioDoPonto)
+  }, [])
   useEffect(() => save('radius', radius), [radius])
   // espera 400 ms sem mexer no controle de raio antes de aplicar, para não disparar uma busca por passo
   useEffect(() => {
@@ -227,7 +238,7 @@ export default function App() {
       .then(setCounts)
       .catch(() => {}) // contagens são um complemento; a lista funciona sem elas
     return () => controller.abort()
-  }, [place, radius, threatened])
+  }, [lat, lng, radius, threatened])
 
   // Primeira página da lista: qualquer mudança de local, raio, categoria ou filtro recomeça do zero.
   useEffect(() => {
@@ -251,7 +262,7 @@ export default function App() {
         .catch(() => {})
     }
     return () => controller.abort()
-  }, [place, radius, category, threatened, perPage, order, reloadKey])
+  }, [lat, lng, radius, category, threatened, perPage, order, reloadKey])
 
   // A lista vem ordenada por registros: passada a faixa da raridade escolhida, não há mais o que buscar.
   const lastCount = list.items[list.items.length - 1]?.count
@@ -283,7 +294,7 @@ export default function App() {
       .catch(() => {
         if (id === request.current) setList((current) => ({ ...current, status: 'moreError' }))
       })
-  }, [place, radius, category, threatened, perPage, order, hasMore, list.status, list.page])
+  }, [lat, lng, radius, category, threatened, perPage, order, hasMore, list.status, list.page])
 
   const filtering = query.trim().length > 0
   const riskNote = threatened ? ' · em risco de extinção' : ''
@@ -450,9 +461,20 @@ export default function App() {
     }
   }, [])
 
-  /** Troca o local (o efeito de place grava e as buscas recomeçam) e fecha o painel de troca. */
+  /**
+   * Troca o rótulo provisório (coordenadas) pelo nome que `procurar` achar. Não faz nada se o lugar já tem nome,
+   * se nada for achado ou se a pessoa tiver trocado de local enquanto isso.
+   */
+  async function darNome(alvo: Place, procurar: (lat: number, lng: number) => Promise<string | null>) {
+    if (alvo.label !== rotuloDasCoordenadas(alvo.lat, alvo.lng)) return
+    const label = await procurar(alvo.lat, alvo.lng).catch(() => null)
+    if (label) setPlace((atual) => (atual?.label === alvo.label ? { ...atual, label } : atual))
+  }
+
+  /** Troca o local (o efeito de place grava e as buscas recomeçam na hora, sem esperar o nome) e fecha o painel de troca. */
   function pickPlace(next: Place) {
     setPlace(next)
+    void darNome(next, reverseGeocode)
     setChangingPlace(false)
     setQuery('')
   }
@@ -519,7 +541,8 @@ export default function App() {
             </p>
             <LocationPicker onPick={pickPlace} />
             <p className="fineprint">
-              Sua localização é arredondada (~1 km) e usada apenas para consultar as espécies da área.
+              Sua localização é arredondada (~1 km) e usada apenas para consultar as espécies da área e o nome do
+              lugar. <a href="./privacidade.html">Privacidade</a>
               <br />
               Limites municipais: IBGE, Malha Municipal Digital (CC BY 4.0), simplificados.
             </p>
@@ -753,7 +776,8 @@ export default function App() {
               iNaturalist
             </a>{' '}
             (registros de ciência cidadã). A lista mostra o que já foi observado na área, não tudo o que existe nela.
-            Limites municipais: IBGE, Malha Municipal Digital (CC BY 4.0), simplificados.
+            Limites municipais: IBGE, Malha Municipal Digital (CC BY 4.0), simplificados.{' '}
+            <a href="./privacidade.html">Privacidade</a>
           </footer>
         </main>
       </div>

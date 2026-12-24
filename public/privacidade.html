@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- Página de privacidade do Bichodex, sem script. Serviço novo ou dado novo no app: atualizar aqui, com a data (docs/manutencao.md). -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Quais dados o Bichodex usa, para onde vão e o que fica só no seu aparelho." />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <title>Privacidade · Bichodex</title>
+    <style>
+      :root { color-scheme: light dark; --fundo: #f6faf7; --texto: #18251e; --marca: #0b6540; --linha: #cbdad1; }
+      @media (prefers-color-scheme: dark) { :root { --fundo: #0c1512; --texto: #e6f0ea; --marca: #5fd6a0; --linha: #2b3d34; } }
+      body { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1.1rem 3rem; background: var(--fundo); color: var(--texto); font: 1.05rem/1.6 system-ui, sans-serif; }
+      h1, h2 { line-height: 1.25; color: var(--marca); }
+      h2 { margin-top: 2rem; font-size: 1.25rem; }
+      a { color: var(--marca); }
+      li { margin: 0.45rem 0; }
+      .resumo { padding: 0.2rem 1rem; border: 1px solid var(--linha); border-radius: 0.8rem; }
+    </style>
+  </head>
+  <body>
+    <p><a href="./">← Voltar ao Bichodex</a></p>
+    <h1>Privacidade</h1>
+    <p>Atualizada em 24/12/2026.</p>
+
+    <div class="resumo">
+      <p>
+        <strong>Em resumo:</strong> o Bichodex não tem cadastro, anúncios nem servidor próprio com dados de quem usa. Suas
+        descobertas ficam no seu aparelho. A localização é arredondada para cerca de 1 km antes de sair dele e serve para
+        buscar as espécies da região.
+      </p>
+    </div>
+
+    <h2>Sua localização</h2>
+    <ul>
+      <li>Só é pedida quando você toca em “Usar minha localização”. Se preferir, busque uma cidade pelo nome.</li>
+      <li>O app arredonda a posição para cerca de 1 km e guarda só esse valor, no aparelho.</li>
+      <li>A posição arredondada vai para o <strong>iNaturalist</strong>, que devolve as espécies registradas por perto.</li>
+      <li>
+        O nome da cidade é achado no próprio aparelho, com os limites municipais do IBGE. Se você estiver fora do Brasil, ou se
+        isso não funcionar, a posição arredondada vai também para a <strong>BigDataCloud</strong>.
+      </li>
+      <li>Na aba Mapa, o <strong>OpenStreetMap</strong> recebe o pedido das imagens da área que aparece na tela.</li>
+    </ul>
+
+    <h2>O que fica só no aparelho</h2>
+    <ul>
+      <li>Lugar escolhido, espécies avistadas, datas, missões, trilha, recordes, tema e tamanho da letra.</li>
+      <li>A foto que você escolhe para o cartão de conquista: ela é usada para montar a imagem e não é enviada a nós.</li>
+      <li>A cópia de segurança é um arquivo que você baixa e guarda onde quiser.</li>
+    </ul>
+    <p>Um cartão, desenho ou resultado só sai do aparelho se você compartilhar.</p>
+
+    <h2>Serviços que o app acessa</h2>
+    <p>
+      Como em qualquer site, cada serviço acessado recebe o seu endereço IP e dados básicos do navegador. Eles têm regras
+      próprias e podem guardar dados fora do Brasil.
+    </p>
+    <ul>
+      <li><a href="https://www.inaturalist.org/pages/privacy">iNaturalist</a>: espécies, fichas e a busca de espécie por nome. Parte das fotos vem da <a href="https://aws.amazon.com/privacy/">Amazon</a>.</li>
+      <li><a href="https://open-meteo.com/en/terms">Open-Meteo</a>: recebe o nome da cidade que você busca.</li>
+      <li><a href="https://www.bigdatacloud.com/privacy-and-cookie-policy">BigDataCloud</a>: nome do lugar, só nos casos explicados acima.</li>
+      <li><a href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap</a>: imagens do mapa.</li>
+      <li><a href="https://www.gbif.org/terms/privacy-policy">GBIF</a> e <a href="https://policies.google.com/privacy">Google Fonts</a>: mapas e letras dos jogos diários.</li>
+      <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>: hospeda o site e conta as visitas, para sabermos quantas pessoas usam o app.</li>
+      <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>: hospeda o endereço antigo, que traz você para cá.</li>
+    </ul>
+    <p>O Bichodex não vende dados e não usa cookies próprios.</p>
+
+    <h2>Como apagar tudo</h2>
+    <p>
+      Apague os dados deste site nas configurações do navegador. Isso remove também suas descobertas; se quiser guardá-las,
+      exporte uma cópia antes, na aba Minha dex. Para parar de usar o GPS, retire a permissão de localização do site.
+    </p>
+
+    <h2>Quem responde</h2>
+    <p>
+      O Bichodex é um projeto pessoal e sem fins comerciais do Biodiversidade do Brasil (@biodiverbrasil), com
+      <a href="https://github.com/biodiverbrasil/bichodex">código público</a>. Dúvidas ou pedidos sobre seus dados, inclusive os
+      direitos previstos na LGPD: <a href="mailto:contato.biodiversidadebrasil@gmail.com">contato.biodiversidadebrasil@gmail.com</a>.
+    </p>
+  </body>
+</html>

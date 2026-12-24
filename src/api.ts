@@ -135,6 +135,9 @@ export async function fetchTaxon(id: number, signal?: AbortSignal): Promise<Taxo
   return data.results[0]
 }
 
+/** Rótulo provisório de um lugar ("-21.17, -47.81"), mostrado até o nome da cidade chegar ou quando não há nome. */
+export const rotuloDasCoordenadas = (lat: number, lng: number) => `${lat.toFixed(2)}, ${lng.toFixed(2)}`
+
 /**
  * Nome do lugar ("Cidade, Estado") a partir das coordenadas; nulo quando ninguém reconhece o ponto.
  * Procura primeiro no aparelho, na malha do IBGE; só pergunta à BigDataCloud (e manda a posição a ela) quando o

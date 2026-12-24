@@ -77,7 +77,7 @@ export function Game2048({ place, radius }: { place: Place; radius: number }) {
       .then(setAnimals)
       .catch(() => {})
     return () => controller.abort()
-  }, [place, radius])
+  }, [place.lat, place.lng, radius])
 
   // grava o recorde sempre que ele muda
   useEffect(() => save('game2048', best), [best])
