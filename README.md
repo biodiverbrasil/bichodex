@@ -21,7 +21,7 @@ Catálogo dos seres vivos ao seu redor: informe sua localização e veja os anim
 ## Como funciona
 
 - Os dados e as fotos vêm da API pública do [iNaturalist](https://www.inaturalist.org) (registros de ciência cidadã). A lista mostra o que já foi observado na área, não tudo o que existe nela.
-- A localização é arredondada (~1 km) e usada apenas para consultar as espécies; a busca por cidade usa a Open-Meteo e o nome do local vem da BigDataCloud ou, de reserva, é achado no próprio aparelho com a malha municipal do IBGE.
+- A localização é arredondada (~1 km) e usada apenas para consultar as espécies; a busca por cidade usa a Open-Meteo e o nome do local é achado no próprio aparelho com a malha municipal do IBGE (fora do Brasil, vem da BigDataCloud).
 - As espécies marcadas como avistadas ficam salvas só no próprio aparelho.
 
 ## Desenvolvimento

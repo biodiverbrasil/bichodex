@@ -21,7 +21,7 @@ src/
   main.tsx              ponto de entrada: fontes, CSS, migração dos dados salvos, tema, monta o App, registra o sw.js
   App.tsx               componente raiz: todo o estado e a navegação
   api.ts                todas as chamadas de rede e os tipos (Taxon, Place, Photo...)
-  municipios.ts         município de um ponto, calculado no aparelho com a malha do IBGE (reserva da BigDataCloud)
+  municipios.ts         município de um ponto, calculado no aparelho com a malha do IBGE (a BigDataCloud é a reserva)
   municipios.test.ts    testes do município e da escolha do serviço
   storage.ts            load/save no localStorage com validação, versão do formato e migrações, backup, lembrete de backup
   storage.test.ts       testes do storage.ts (Vitest, `npm test`)

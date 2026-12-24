@@ -102,7 +102,7 @@ Todas públicas, sem chave. As chamadas do app estão em `src/api.ts` (a malha m
 | | `/observations` | Registros recentes do mapa |
 | | `/taxa/{id}` | Ficha (fotos, Wikipédia, classificação); lotes de 30 ids na dex |
 | | `/taxa?q=` | Busca no mundo todo |
-| BigDataCloud | `https://api.bigdatacloud.net/data/reverse-geocode-client` | Nome do lugar a partir das coordenadas |
+| BigDataCloud | `https://api.bigdatacloud.net/data/reverse-geocode-client` | Nome do lugar a partir das coordenadas, de reserva (fora do Brasil) |
 | Open-Meteo | `https://geocoding-api.open-meteo.com/v1/search` | Busca de cidade |
 | OpenStreetMap | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Mapa da aba Mapa (com atribuição) |
 | CDN de fotos do iNaturalist | `inaturalist-open-data.s3.amazonaws.com` | Fotos |
@@ -113,9 +113,9 @@ Os parâmetros comuns das buscas por área (`areaParams`) são: círculo `lat`/`
 
 ### Nome do lugar
 
-`reverseGeocode` pergunta à BigDataCloud e, se ela falhar ou não reconhecer o ponto, procura no próprio aparelho: `src/municipios.ts` baixa `public/municipios-ibge.json` (malha municipal simplificada do IBGE, ~400 KB na rede, só quando é preciso) e acha o município cujo contorno contém o ponto. Se nada servir, a tela mostra as coordenadas.
+`reverseGeocode` procura primeiro no próprio aparelho: `src/municipios.ts` baixa `public/municipios-ibge.json` (malha municipal simplificada do IBGE, ~400 KB na rede) e acha o município cujo contorno contém o ponto. A BigDataCloud é a **reserva**: só recebe a posição se o ponto ficar fora do Brasil ou se a malha não puder ser baixada. Longe do Brasil, a malha nem é baixada. Se nada servir, a tela mostra as coordenadas.
 
-**Para testar só o IBGE**, abra o app com `?lugar=ibge` antes do `#` (ex.: `http://localhost:5173/?lugar=ibge`): a posição não vai à BigDataCloud. Limites: só Brasil, só município, malha de 2022 (falta Boa Esperança do Norte, MT) e, perto de divisas, pode sair o vizinho (97% de acerto em 176 pontos sorteados).
+Limites da malha: só município, sem bairro; é de 2022 (falta Boa Esperança do Norte, MT); perto de divisas pode sair o vizinho (97% de acerto em 176 pontos sorteados); até 3 km fora do contorno ainda vale a cidade brasileira mais próxima, por causa do litoral simplificado, então uma cidade estrangeira colada na fronteira pode sair com o nome da brasileira.
 
 A licença do IBGE (CC BY 4.0) exige crédito: ele fica na tela de boas-vindas e no rodapé da lista (`App.tsx`). Não tire enquanto o arquivo for usado.
 

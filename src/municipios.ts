@@ -16,6 +16,8 @@ export interface MalhaMunicipal {
 
 /** Um ponto fora de todos os contornos ainda vale para a divisa mais próxima até esta distância (a malha é simplificada). */
 const TOLERANCIA_KM = 3
+/** Retângulo, em graus, que contém o Brasil com as ilhas; fora dele nem vale baixar a malha. */
+const BRASIL = { sul: -34, norte: 5.5, oeste: -74.1, leste: -28.7 }
 /** Quilômetros em um grau de latitude. */
 const KM_POR_GRAU = 111.2
 
@@ -74,8 +76,9 @@ export function acharMunicipio(malha: MalhaMunicipal, lat: number, lng: number):
 /** Download da malha em andamento ou pronto; volta a nulo se falhar, para a próxima chamada tentar de novo. */
 let malhaBaixada: Promise<MalhaMunicipal> | null = null
 
-/** Baixa a malha (uma vez por página aberta) e devolve o município do ponto; lança erro se o download falhar. */
+/** Baixa a malha (uma vez por página aberta) e devolve o município do ponto, ou nulo fora do Brasil; lança erro se o download falhar. */
 export async function municipioDoPonto(lat: number, lng: number): Promise<string | null> {
+  if (lat < BRASIL.sul || lat > BRASIL.norte || lng < BRASIL.oeste || lng > BRASIL.leste) return null
   malhaBaixada ??= fetch('./municipios-ibge.json')
     .then((resposta) => {
       if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`)

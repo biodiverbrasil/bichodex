@@ -1,6 +1,6 @@
 // Camada de rede do app: todas as chamadas às APIs externas passam por aqui.
 // iNaturalist (espécies, contagens, registros, fichas), Open-Meteo (busca de cidades) e BigDataCloud
-// (nome do lugar a partir da posição, com a malha do IBGE em municipios.ts de reserva). Usado pelo App, pelo LocationPicker e por vários componentes
+// (nome do lugar a partir da posição, de reserva da malha do IBGE em municipios.ts). Usado pelo App, pelo LocationPicker e por vários componentes
 // (Highlights, MapView, SpeciesDetail, Dex, jogos). Só as fichas (fetchTaxon) ficam guardadas na memória enquanto
 // a página estiver aberta; o resto não tem cache aqui (se houver, fica com quem chama).
 import type { Category } from './categories'
@@ -137,13 +137,12 @@ export async function fetchTaxon(id: number, signal?: AbortSignal): Promise<Taxo
 
 /**
  * Nome do lugar ("Cidade, Estado") a partir das coordenadas; nulo quando ninguém reconhece o ponto.
- * Pergunta à BigDataCloud e, se ela falhar ou não souber, procura no aparelho, na malha do IBGE. Com `?lugar=ibge`
- * no endereço da página (teste), usa só a malha, e a posição não vai à BigDataCloud. Não aceita cancelamento.
+ * Procura primeiro no aparelho, na malha do IBGE; só pergunta à BigDataCloud (e manda a posição a ela) quando o
+ * ponto fica fora do Brasil ou a malha não pôde ser baixada. Não aceita cancelamento.
  */
 export async function reverseGeocode(lat: number, lng: number): Promise<string | null> {
-  const soIbge = new URLSearchParams(location.search).get('lugar') === 'ibge'
-  const nome = soIbge ? null : await nomePelaBigDataCloud(lat, lng).catch(() => null)
-  return nome ?? municipioDoPonto(lat, lng)
+  const municipio = await municipioDoPonto(lat, lng).catch(() => null)
+  return municipio ?? nomePelaBigDataCloud(lat, lng)
 }
 
 /** Nome do lugar pela BigDataCloud (sem chave, uso só pelo navegador); nulo quando a API não reconhece o ponto. */
