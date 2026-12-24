@@ -1,4 +1,12 @@
 /* Estilo compartilhado pelos jogos. Copiado para cada jogo por tools/sync-shared.mjs — edite só em shared/. */
+/* Nunito servida pelo próprio site (licença em nunito-LICENSE.txt), para não chamar o Google. */
+@font-face {
+  font-family: 'Nunito';
+  src: url('nunito.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
 :root {
   --bg: #f4f1e8;
   --surface: #fffdf7;

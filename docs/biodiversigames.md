@@ -65,7 +65,7 @@ A direção do Onde Vive? é o rumo pelo caminho mais curto no globo (8 setas), 
 ## Armazenamento e recursos externos
 
 - Chaves: `<jogo>:day:<n>` (partida do dia), `<jogo>:stats`, `<jogo>:seen-help`, com `<jogo>` = `parentes`, **`conexoes`** (não `conexoes-selvagens`) ou `onde-vive`. Só no Conexões: `conexoes:photos`.
-- Externos em tempo de execução: fonte Nunito (Google Fonts), fotos do iNaturalist. No Onde Vive?: mapa-base `tile.gbif.org`, camada de densidade e busca de ocorrências do GBIF, galeria pela API do iNaturalist. Sem internet, o Onde Vive? não funciona.
+- Externos em tempo de execução: fotos do iNaturalist. A fonte Nunito vai junto (`shared/nunito.woff2`). No Onde Vive?: mapa-base `tile.gbif.org`, camada de densidade e busca de ocorrências do GBIF, galeria pela API do iNaturalist. Sem internet, o Onde Vive? não funciona.
 
 ## Cuidados
 

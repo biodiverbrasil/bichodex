@@ -84,8 +84,8 @@ sequência dos próximos dias**: acrescente conteúdo de uma vez, de preferênci
    jogo, que vem de `BG.bichodexUrl()` em `shared/common.js`). Para apontar para a página do itch.io,
    troque o valor de `SHARE_URL` e reenvie o zip.
 
-Os jogos carregam recursos externos em tempo de execução: as fotos (servidor do iNaturalist), a fonte
-Nunito (Google Fonts) e, no Onde Vive?, os tiles do mapa-base do GBIF (o Leaflet vai junto, em `onde-vive/leaflet/`). O itch.io
+Os jogos carregam recursos externos em tempo de execução: as fotos (servidor do iNaturalist)
+e, no Onde Vive?, os tiles do mapa-base do GBIF. O Leaflet (`onde-vive/leaflet/`) e a fonte Nunito (`shared/nunito.woff2`) vão junto. O itch.io
 permite isso; sem internet os jogos não carregam essas partes.
 
 ## Licenças dos dados
