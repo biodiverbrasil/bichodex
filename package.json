@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "jogos": "node scripts/copiar-jogos.mjs",
+    "municipios": "node scripts/gerar-municipios.mjs",
     "predev": "npm run jogos",
     "dev": "vite",
     "prebuild": "npm run jogos",

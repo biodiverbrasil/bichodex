@@ -520,6 +520,8 @@ export default function App() {
             <LocationPicker onPick={pickPlace} />
             <p className="fineprint">
               Sua localização é arredondada (~1 km) e usada apenas para consultar as espécies da área.
+              <br />
+              Limites municipais: IBGE, Malha Municipal Digital (CC BY 4.0), simplificados.
             </p>
             <button className="link-btn theme-link" onClick={() => setPickingTheme(true)}>
               🎨 Mudar o tema e o tamanho da letra
@@ -751,6 +753,7 @@ export default function App() {
               iNaturalist
             </a>{' '}
             (registros de ciência cidadã). A lista mostra o que já foi observado na área, não tudo o que existe nela.
+            Limites municipais: IBGE, Malha Municipal Digital (CC BY 4.0), simplificados.
           </footer>
         </main>
       </div>

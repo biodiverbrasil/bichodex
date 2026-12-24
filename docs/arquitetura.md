@@ -21,6 +21,8 @@ src/
   main.tsx              ponto de entrada: fontes, CSS, migração dos dados salvos, tema, monta o App, registra o sw.js
   App.tsx               componente raiz: todo o estado e a navegação
   api.ts                todas as chamadas de rede e os tipos (Taxon, Place, Photo...)
+  municipios.ts         município de um ponto, calculado no aparelho com a malha do IBGE (reserva da BigDataCloud)
+  municipios.test.ts    testes do município e da escolha do serviço
   storage.ts            load/save no localStorage com validação, versão do formato e migrações, backup, lembrete de backup
   storage.test.ts       testes do storage.ts (Vitest, `npm test`)
   enderecos.ts          endereço público do site e origens antigas aceitas
@@ -45,7 +47,8 @@ src/
   themes.css            temas Élfico e Jogo
   themes-ousados.css    Graffiti, Cordel, Naturalista, Terminal, Noturno, Colecionável, Parque
   assets/               imagens do tema Graffiti
-public/                 copiado como está para dist/: ícones, manifest, sw.js
+public/                 copiado como está para dist/: ícones, manifest, sw.js, municipios-ibge.json
+scripts/gerar-municipios.mjs  gera public/municipios-ibge.json (npm run municipios)
 scripts/copiar-jogos.mjs  copia os jogos de biodiversigames/ para public/jogos/
 biodiversigames/        os três jogos diários (fonte única) e seus geradores
 pwa-assets.config.ts    geração dos ícones (npm run icons)

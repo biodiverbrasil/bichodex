@@ -93,7 +93,7 @@ Limites: é preciso abrir o endereço antigo no mesmo navegador; o app instalado
 
 ## APIs externas
 
-Todas públicas, sem chave. Todas as chamadas do app estão em `src/api.ts`.
+Todas públicas, sem chave. As chamadas do app estão em `src/api.ts` (a malha municipal, arquivo do próprio site, é baixada por `src/municipios.ts`).
 
 | Serviço | Endereço | Para quê |
 |---|---|---|
@@ -110,6 +110,14 @@ Todas públicas, sem chave. Todas as chamadas do app estão em `src/api.ts`.
 Os parâmetros comuns das buscas por área (`areaParams`) são: círculo `lat`/`lng`/`radius`, só registros verificáveis, `locale=pt-BR` e, com o filtro "em risco", `threatened=true`.
 
 **Limite de uso**: o iNaturalist limita requisições por minuto. A busca por nome dispara várias páginas em sequência; evite criar recursos que façam muitas chamadas em laço. As fichas (`fetchTaxon`) ficam guardadas na memória da página depois da primeira busca: a ficha, o cartão e o colorir da mesma espécie fazem uma requisição só.
+
+### Nome do lugar
+
+`reverseGeocode` pergunta à BigDataCloud e, se ela falhar ou não reconhecer o ponto, procura no próprio aparelho: `src/municipios.ts` baixa `public/municipios-ibge.json` (malha municipal simplificada do IBGE, ~400 KB na rede, só quando é preciso) e acha o município cujo contorno contém o ponto. Se nada servir, a tela mostra as coordenadas.
+
+**Para testar só o IBGE**, abra o app com `?lugar=ibge` antes do `#` (ex.: `http://localhost:5173/?lugar=ibge`): a posição não vai à BigDataCloud. Limites: só Brasil, só município, malha de 2022 (falta Boa Esperança do Norte, MT) e, perto de divisas, pode sair o vizinho (97% de acerto em 176 pontos sorteados).
+
+A licença do IBGE (CC BY 4.0) exige crédito: ele fica na tela de boas-vindas e no rodapé da lista (`App.tsx`). Não tire enquanto o arquivo for usado.
 
 ### Fotos em canvas (CORS)
 

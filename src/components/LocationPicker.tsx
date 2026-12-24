@@ -1,4 +1,4 @@
-// Escolha do local: pela geolocalização do navegador (com o nome achado pela BigDataCloud) ou buscando uma
+// Escolha do local: pela geolocalização do navegador (com o nome achado pelo reverseGeocode) ou buscando uma
 // cidade no Open-Meteo. Usado pelo App na tela de boas-vindas e no painel "Trocar local"; entrega o Place
 // por `onPick`, e quem guarda (localStorage `bichodex:place`) é o App.
 import { useState, type FormEvent } from 'react'
