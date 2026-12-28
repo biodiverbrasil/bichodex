@@ -65,7 +65,6 @@ export const SPECIAL_DAYS: SpecialDay[] = [
   { name: 'Dia Mundial da Tartaruga Marinha', group: 'Tartarugas-marinhas', emoji: '🐢', taxonId: 372234, month: 6, day: 16 },
   { name: 'Dia Mundial do Crocodilo', group: 'Crocodilos e jacarés', emoji: '🐊', taxonId: 26039, month: 6, day: 17 },
   { name: 'Dia Mundial da Girafa', group: 'Girafas', emoji: '🦒', taxonId: 42156, month: 6, day: 21 },
-  { name: 'Dia da Capivara', group: 'Capivaras', emoji: '🐹', taxonId: 74442, month: 7, day: 10 },
   { name: 'Dia Mundial do Chimpanzé', group: 'Chimpanzés', emoji: '🐒', taxonId: 43577, month: 7, day: 14 },
   { name: 'Dia de Conscientização sobre Tubarões', group: 'Tubarões', emoji: '🦈', taxonId: 551307, month: 7, day: 14 },
   { name: 'Dia Mundial da Cobra', group: 'Cobras', emoji: '🐍', taxonId: 85553, month: 7, day: 16 },
@@ -80,6 +79,8 @@ export const SPECIAL_DAYS: SpecialDay[] = [
   { name: 'Dia Internacional do Peixe-boi', group: 'Peixes-boi', emoji: '🌊', taxonId: 46315, month: 9, day: 7 },
   { name: 'Dia Mundial do Golfinho', group: 'Golfinhos', emoji: '🐬', taxonId: 41479, month: 9, day: 12 },
   { name: 'Dia Internacional do Panda-vermelho', group: 'Pandas-vermelhos', emoji: '🐾', taxonId: 41653, month: 9, weekday: SATURDAY, nth: 3 },
+  // No Brasil a data é 14/09; 10/07 aparece em calendários em espanhol (conferido em 28/12/2026).
+  { name: 'Dia da Capivara', group: 'Capivaras', emoji: '🐹', taxonId: 74442, month: 9, day: 14 },
   { name: 'Dia Mundial do Rinoceronte', group: 'Rinocerontes', emoji: '🦏', taxonId: 43341, month: 9, day: 22 },
   { name: 'Dia Mundial do Gorila', group: 'Gorilas', emoji: '🦍', taxonId: 43579, month: 9, day: 24 },
   { name: 'Dia Mundial do Polvo', group: 'Polvos', emoji: '🐙', taxonId: 47458, month: 10, day: 8 },
